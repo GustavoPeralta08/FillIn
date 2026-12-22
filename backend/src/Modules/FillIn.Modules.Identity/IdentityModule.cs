@@ -30,7 +30,14 @@ public static class IdentityModule
         services.AddOptions<OtpOptions>().BindConfiguration(OtpOptions.Section);
         services.AddOptions<VerificationOptions>().BindConfiguration(VerificationOptions.Section).ValidateOnStart();
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<VerificationOptions>, VerificationOptionsValidator>();
-        services.AddOptions<PasswordResetOptions>().BindConfiguration(PasswordResetOptions.Section);
+        services.AddOptions<PasswordResetOptions>().BindConfiguration(PasswordResetOptions.Section)
+            .PostConfigure(reset =>
+            {
+                reset.LinkBase = PasswordResetOptions.Normalize(reset.LinkBase);
+                reset.ClubLinkBase = PasswordResetOptions.Normalize(reset.ClubLinkBase);
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PasswordResetOptions>, PasswordResetOptionsValidator>();
         services.AddOptions<DataProtectionTokenProviderOptions>()
             .Configure<IOptions<PasswordResetOptions>>((token, reset) => token.TokenLifespan = reset.Value.TokenLifetime);
         services.AddOptions<AuthThrottlingOptions>().BindConfiguration(AuthThrottlingOptions.Section);

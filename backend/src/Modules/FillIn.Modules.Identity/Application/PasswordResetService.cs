@@ -7,6 +7,7 @@ using FillIn.Shared.Email;
 using FillIn.Shared.Results;
 using FillIn.Shared.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FillIn.Modules.Identity.Application;
@@ -23,7 +24,8 @@ internal sealed class PasswordResetService(
     INotificationSender sender,
     IEmailSender emails,
     IOptions<PasswordResetOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<PasswordResetService> logger)
 {
     public async Task<Result<PasswordResetRequestedResponse>> RequestAsync(PasswordResetRequest request, CancellationToken ct)
     {
@@ -35,7 +37,12 @@ internal sealed class PasswordResetService(
             "Si hay una cuenta con ese dato, te enviamos las instrucciones para elegir una contraseña nueva.");
 
         var user = await auth.FindByIdentifierAsync(identifier, ct);
-        if (user is null) return response;
+        if (user is null)
+        {
+            // Only the server log tells: the caller gets the same answer as for a real account.
+            logger.LogInformation("Password reset requested for an unknown {Kind}: nothing sent", KindOf(identifier));
+            return response;
+        }
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         var linkBase = request.App == PasswordResetApp.Club ? options.Value.ClubLinkBase : options.Value.LinkBase;
@@ -48,14 +55,24 @@ internal sealed class PasswordResetService(
         if (bySms)
         {
             await sender.SendSmsAsync(user.PhoneNumber!, $"FillIn: elegí una contraseña nueva acá {link} (vence en {minutes} min).", ct);
+            logger.LogInformation("Password reset link sent by SMS to user {UserId}", user.Id);
         }
         else if (user.Email is { } email)
         {
+            // Same IEmailSender (and provider) as the verification codes.
             await emails.SendAsync(IdentityEmails.PasswordReset(email, link, minutes), ct);
+            logger.LogInformation("Password reset email sent to user {UserId} (asked by {Kind}, {App} link)", user.Id, KindOf(identifier), request.App);
+        }
+        else
+        {
+            // Phone-only account and no verified phone or SMS provider: there is nowhere safe to send the link.
+            logger.LogWarning("Password reset for user {UserId} not sent: no email and no verified phone with an SMS provider", user.Id);
         }
 
         return response;
     }
+
+    private static string KindOf(string identifier) => identifier.Contains('@') ? "email" : "phone";
 
     public async Task<Result> ConfirmAsync(PasswordResetConfirmRequest request, CancellationToken ct)
     {

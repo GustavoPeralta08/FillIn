@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../api/auth.api';
 import type { PasswordResetApp } from '../api/models/identity';
+import { VerificationSettingsService } from '../core/auth/verification-settings';
 import { ApiError } from '../core/http/api-error';
 import { AuthFrame } from '../ui/auth-frame/auth-frame';
 import { Icon } from '../ui/icon/icon';
@@ -24,6 +25,7 @@ const RESEND_AFTER_SECONDS = 60;
 })
 export class ForgotPasswordPage implements OnInit {
   private readonly authApi = inject(AuthApi);
+  private readonly verification = inject(VerificationSettingsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** ?cuenta=…: what the user had typed on the sign-in screen. */
@@ -47,6 +49,7 @@ export class ForgotPasswordPage implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+    void this.verification.load();
   }
 
   ngOnInit(): void {
@@ -57,6 +60,14 @@ export class ForgotPasswordPage implements OnInit {
   protected fieldError(): string | null {
     if (!this.identifier.invalid || !(this.identifier.touched || this.submitted())) return null;
     return 'Ingresá el email o el celular de tu cuenta.';
+  }
+
+  /**
+   * Where the link goes, as the API decides: SMS only for a phone with an SMS provider (and verified); otherwise the
+   * account's email, even when they typed their phone.
+   */
+  protected bySms(destination: string): boolean {
+    return !this.isEmail(destination) && (this.verification.settings()?.phoneVerificationAvailable ?? false);
   }
 
   protected isEmail(value: string | null): boolean {
