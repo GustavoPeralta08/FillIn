@@ -12,6 +12,8 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
 
         token.Property(t => t.TokenHash).HasMaxLength(64);
         token.Property(t => t.Version).IsRowVersion();
+        // Sessions that existed before this column were full sessions.
+        token.Property(t => t.IncludesTwoFactorRoles).HasDefaultValue(true);
 
         token.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
 

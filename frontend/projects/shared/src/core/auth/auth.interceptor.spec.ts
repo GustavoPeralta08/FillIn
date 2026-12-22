@@ -194,7 +194,7 @@ describe('web session (refresh token in an httpOnly cookie)', () => {
     const backend = TestBed.inject(HttpTestingController);
     const auth = TestBed.inject(AuthService);
 
-    const login = auth.login({ identifier: 'a@b.com', password: 'x' });
+    const login = auth.login({ identifier: 'a@b.com', password: 'x', app: 'club' });
     const outcome = login.catch((e: unknown) => e);
     await settle();
     backend.expectOne('/api/auth/login').flush({ setupRequired: false, challengeToken: 'c', expiresAt: 'x' }, { status: 202, statusText: 'Accepted' });

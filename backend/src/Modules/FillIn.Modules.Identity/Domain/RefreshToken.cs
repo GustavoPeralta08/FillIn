@@ -14,6 +14,12 @@ public class RefreshToken
     public DateTime? RevokedAt { get; set; }
     public Guid? ReplacedByTokenId { get; set; }
 
+    /// <summary>
+    /// False for a player-app session: its access tokens leave out the roles that require 2FA
+    /// (Auth:TwoFactor:RequiredRoles), even if the account has them. Kept across refreshes.
+    /// </summary>
+    public bool IncludesTwoFactorRoles { get; set; } = true;
+
     /// <summary>PostgreSQL xmin: two parallel refreshes with the same token can't both succeed.</summary>
     public uint Version { get; set; }
 }

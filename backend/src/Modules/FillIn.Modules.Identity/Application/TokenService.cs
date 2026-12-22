@@ -19,6 +19,7 @@ internal sealed class TokenService(
     IdentityModuleDbContext db,
     UserManager<User> userManager,
     IOptions<JwtOptions> jwtOptions,
+    IOptions<TwoFactorOptions> twoFactorOptions,
     FillIn.Shared.Storage.IFileStorage storage,
     TimeProvider clock)
 {
@@ -29,10 +30,11 @@ internal sealed class TokenService(
 
     private readonly JwtOptions _jwt = jwtOptions.Value;
 
-    public async Task<AuthTokensResponse> IssueAsync(User user, CancellationToken ct)
+    /// <param name="includesTwoFactorRoles">False for a player-app session (no 2FA asked): see RefreshToken.</param>
+    public async Task<AuthTokensResponse> IssueAsync(User user, CancellationToken ct, bool includesTwoFactorRoles = true)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var (refreshValue, refreshToken) = NewRefreshToken(user.Id, now);
+        var (refreshValue, refreshToken) = NewRefreshToken(user.Id, now, includesTwoFactorRoles);
         db.RefreshTokens.Add(refreshToken);
         await db.SaveChangesAsync(ct);
 
@@ -72,7 +74,7 @@ internal sealed class TokenService(
             return IdentityErrors.InvalidRefreshToken;
         }
 
-        var (newValue, newToken) = NewRefreshToken(user.Id, now);
+        var (newValue, newToken) = NewRefreshToken(user.Id, now, current.IncludesTwoFactorRoles);
         current.RevokedAt = now;
         current.ReplacedByTokenId = newToken.Id;
         db.RefreshTokens.Add(newToken);
@@ -114,7 +116,8 @@ internal sealed class TokenService(
         User user, DateTime now, string refreshValue, RefreshToken refreshToken)
     {
         var accessExpiresAt = now + _jwt.AccessTokenLifetime;
-        var roles = await userManager.GetRolesAsync(user);
+        IEnumerable<string> roles = await userManager.GetRolesAsync(user);
+        if (!refreshToken.IncludesTwoFactorRoles) roles = roles.Except(twoFactorOptions.Value.RequiredRoles);
 
         var descriptor = new SecurityTokenDescriptor
         {
@@ -144,7 +147,7 @@ internal sealed class TokenService(
         return new AuthTokensResponse(accessToken, accessExpiresAt, refreshValue, refreshToken.ExpiresAt);
     }
 
-    private (string Value, RefreshToken Entity) NewRefreshToken(Guid userId, DateTime now)
+    private (string Value, RefreshToken Entity) NewRefreshToken(Guid userId, DateTime now, bool includesTwoFactorRoles)
     {
         var value = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         var entity = new RefreshToken
@@ -153,6 +156,7 @@ internal sealed class TokenService(
             TokenHash = Hash(value),
             CreatedAt = now,
             ExpiresAt = now + _jwt.RefreshTokenLifetime,
+            IncludesTwoFactorRoles = includesTwoFactorRoles,
         };
         return (value, entity);
     }

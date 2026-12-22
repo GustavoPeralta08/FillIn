@@ -117,7 +117,13 @@ internal sealed class AuthService(
             return IdentityErrors.InvalidCredentials;
         }
 
-        // Correct password. Players with 2FA, and every club_admin / platform_admin, need a second step first.
+        // Player app: never a 2FA step. The session is player-only: it can't use club or admin roles, which need 2FA.
+        if (request.App == SignInApp.Player)
+        {
+            return new LoginOutcome(await tokens.IssueAsync(user, ct, includesTwoFactorRoles: false), null);
+        }
+
+        // Club panel: accounts with 2FA, and every club_admin / platform_admin, need a second step first.
         if (await twoFactor.ChallengeIfNeededAsync(user) is { } challenge)
         {
             return new LoginOutcome(null, challenge);

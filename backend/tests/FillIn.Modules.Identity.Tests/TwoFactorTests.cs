@@ -292,6 +292,74 @@ public sealed class TwoFactorTests(FillInApiFactory factory)
         return (key, tokens);
     }
 
+    [Fact]
+    public async Task A_player_logs_in_to_the_player_app_with_no_2fa_step()
+    {
+        var email = ApiTestExtensions.NewEmail();
+        (await factory.CreateClient().RegisterAsync(email)).EnsureSuccessStatusCode();
+
+        var login = await PlayerAppLoginAsync(email);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Contains(RoleNames.Player, RolesIn((await login.ReadTokensAsync()).AccessToken));
+    }
+
+    [Fact]
+    public async Task A_club_admin_gets_into_the_player_app_without_2fa_but_only_as_a_player()
+    {
+        var (_, email) = await ClubAdminAsync();
+
+        var login = await PlayerAppLoginAsync(email);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);                           // no setupRequired challenge
+        var tokens = await login.ReadTokensAsync();
+        Assert.DoesNotContain(RoleNames.ClubAdmin, RolesIn(tokens.AccessToken));      // the club role needs 2FA
+        var player = factory.CreateClient();
+        player.UseBearer(tokens.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, (await player.GetAsync("/api/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync("/api/clubs/mine")).StatusCode);
+
+        // A refresh can't widen the session.
+        var refreshed = await (await factory.CreateClient().PostAsJsonAsync("/api/auth/refresh",
+            new RefreshRequest(tokens.RefreshToken), ApiTestExtensions.Json)).ReadTokensAsync();
+        Assert.DoesNotContain(RoleNames.ClubAdmin, RolesIn(refreshed.AccessToken));
+
+        // The club panel still demands 2FA from the same account.
+        var club = await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(email, ApiTestExtensions.Password, SignInApp.Club), ApiTestExtensions.Json);
+        Assert.Equal(HttpStatusCode.Accepted, club.StatusCode);
+        Assert.True((await club.ReadAsync<TwoFactorChallengeResponse>()).SetupRequired);
+    }
+
+    [Fact]
+    public async Task A_platform_admin_gets_into_the_player_app_only_as_a_player()
+    {
+        var email = ApiTestExtensions.NewEmail();
+        (await factory.CreateClient().RegisterAsync(email)).EnsureSuccessStatusCode();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+            await users.AddToRoleAsync((await users.FindByEmailAsync(email))!, RoleNames.PlatformAdmin);
+        }
+
+        var login = await PlayerAppLoginAsync(email);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.DoesNotContain(RoleNames.PlatformAdmin, RolesIn((await login.ReadTokensAsync()).AccessToken));
+    }
+
+    private Task<HttpResponseMessage> PlayerAppLoginAsync(string email)
+        => factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new LoginRequest(email, ApiTestExtensions.Password, SignInApp.Player), ApiTestExtensions.Json);
+
+    private static IReadOnlyList<string> RolesIn(string accessToken)
+    {
+        var role = System.Text.Json.JsonDocument.Parse(Convert.FromBase64String(PadBase64(accessToken.Split('.')[1]))).RootElement.GetProperty("role");
+        return role.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? role.EnumerateArray().Select(r => r.GetString()!).ToList()
+            : [role.GetString()!];
+    }
+
     private async Task<TwoFactorChallengeResponse> ChallengeAsync(string email)
         => await (await factory.CreateClient().LoginAsync(email)).ReadAsync<TwoFactorChallengeResponse>();
 

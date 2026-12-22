@@ -65,7 +65,7 @@ export class LoginPage {
     const { identifier, password } = this.form.getRawValue();
     this.submitting.set(true);
     try {
-      await this.auth.login({ identifier: normalizeIdentifier(identifier), password });
+      await this.auth.login({ identifier: normalizeIdentifier(identifier), password, app: 'club' });
       await this.postSignIn(this.volver());
     } catch (error) {
       // Right password, but club accounts need the 2FA step (the code, or enrolling the first time).

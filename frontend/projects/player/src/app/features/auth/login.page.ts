@@ -61,7 +61,7 @@ export class LoginPage {
     const { identifier, password } = this.form.getRawValue();
     this.submitting.set(true);
     try {
-      await this.auth.login({ identifier: normalizeIdentifier(identifier), password });
+      await this.auth.login({ identifier: normalizeIdentifier(identifier), password, app: 'player' });
       await this.postSignIn(this.volver());
     } catch (error) {
       // Wrong credentials, lockout or network: one message above the button, password cleared.

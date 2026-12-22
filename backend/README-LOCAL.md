@@ -151,6 +151,9 @@ Los clientes web mandan el header `X-FillIn-Client: web`: la API guarda el refre
 
 ### Verificación en dos pasos (TOTP)
 - Opcional para jugadores; **obligatoria** para `club_admin` y `platform_admin` (`Auth:TwoFactor:RequiredRoles`).
+- El login dice desde qué app entra: `POST /api/auth/login` `{ identifier, password, app }` con `app` = `player` | `club` (si falta: `club`, lo estricto).
+  - `app=player`: **nunca** hay paso de 2FA (ni activarla ni el código). La sesión es solo de jugador: el token deja afuera los roles que exigen 2FA (`club_admin`, `platform_admin`) aunque la cuenta los tenga, y un refresh no los agrega (`refresh_tokens.includes_two_factor_roles = false`). Así un dueño de club entra a la app de jugador sin 2FA, pero para gestionar el club tiene que ingresar al panel.
+  - `app=club`: lo de abajo (202 y segundo paso si el rol lo exige o la cuenta tiene 2FA).
 - `POST /api/auth/login` devuelve **202** con `{ setupRequired, challengeToken }` cuando falta un segundo paso: con 2FA activa se completa en `POST /api/auth/2fa/login` (`code` o `recoveryCode`); si el rol la exige y todavía no la tiene, `setupRequired=true` y se activa con `POST /api/auth/2fa/setup` y `/2fa/enable` mandando el `challengeToken` (al activar, esa misma respuesta trae la sesión y los 10 códigos de recuperación).
 - Jugadores logueados: `GET /api/auth/2fa` (estado), `POST /setup`, `POST /enable`, `POST /disable` (contraseña + código). Los roles obligatorios no pueden desactivarla.
 - Los códigos erróneos cuentan para el bloqueo de cuenta, igual que las contraseñas.

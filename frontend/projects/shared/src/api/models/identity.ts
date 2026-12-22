@@ -19,10 +19,14 @@ export interface RegisterRequest {
   readonly password: string;
 }
 
-/** `identifier` is the email or the phone. */
+/**
+ * `identifier` is the email or the phone. `app`: the player app never gets a 2FA step (its session can't use club or
+ * admin roles); the club panel asks for 2FA where the role requires it.
+ */
 export interface LoginRequest {
   readonly identifier: string;
   readonly password: string;
+  readonly app: 'player' | 'club';
 }
 
 export interface RefreshRequest {

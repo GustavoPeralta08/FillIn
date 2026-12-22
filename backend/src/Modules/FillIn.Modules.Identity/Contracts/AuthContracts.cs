@@ -6,8 +6,19 @@ namespace FillIn.Modules.Identity.Contracts;
 /// <summary>Register with an email, a phone (E.164), or both.</summary>
 public sealed record RegisterRequest(string? Name, string? Email, string? Phone, string? Password);
 
-/// <summary><paramref name="Identifier"/> is the email or the phone number.</summary>
-public sealed record LoginRequest(string? Identifier, string? Password);
+/// <summary>
+/// <paramref name="Identifier"/> is the email or the phone number. <paramref name="App"/>: which app is signing in.
+/// The player app never asks for 2FA: its session leaves out the roles that require it (club_admin, platform_admin).
+/// Defaults to club, the strict behaviour, for clients that don't say.
+/// </summary>
+public sealed record LoginRequest(string? Identifier, string? Password, SignInApp App = SignInApp.Club);
+
+/// <summary>The app a session is for (JSON "player" / "club").</summary>
+public enum SignInApp
+{
+    Player,
+    Club,
+}
 
 public sealed record RefreshRequest(string? RefreshToken);
 
