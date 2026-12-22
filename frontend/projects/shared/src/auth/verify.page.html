@@ -61,6 +61,12 @@
           <span>Verificar</span>
         </button>
 
+        @if (canSkip()) {
+          <button type="button" class="btn btn-secondary btn-block" [disabled]="status() === 'verifying'" (click)="skip()">
+            <span>Omitir por ahora</span>
+          </button>
+        }
+
         <div class="resend">
           @if (resendIn() > 0) {
             <p class="muted">

@@ -21,7 +21,9 @@ export class VerificationSettingsService {
   /** Null until loaded. */
   readonly settings = signal<VerificationSettings | null>(null);
 
-  load(): Promise<VerificationSettings> {
+  /** `fresh`: ask the API again (the verify step does, so a config change never leaves anyone on a stale step). */
+  load(fresh = false): Promise<VerificationSettings> {
+    if (fresh) this.pending = null;
     this.pending ??= firstValueFrom(this.api.verificationSettings()).then(
       (settings) => {
         this.settings.set(settings);

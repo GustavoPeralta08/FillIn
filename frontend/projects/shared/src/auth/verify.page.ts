@@ -23,7 +23,8 @@ const SUCCESS_PAUSE_MS = 900;
 
 /**
  * After sign-up: enter the 6-digit code sent to the email, then the phone's (SMS) only where that step is required
- * (Verification:RequirePhone with an SMS provider). Without it the phone stays optional and never blocks.
+ * (Verification:RequirePhone with an SMS provider). Without it the phone stays optional and never blocks: the step
+ * is left out, skipped if the API answers sms_unavailable, and a phone step that isn't required can be skipped.
  * When everything is verified, continues to `next` (route data), or `?volver=`. Used by both apps.
  */
 @Component({
@@ -54,6 +55,9 @@ export class VerifyPage {
   protected readonly steps = signal<readonly Step[]>([]);
   protected readonly stepIndex = signal(0);
   protected readonly step = computed(() => this.steps()[this.stepIndex()] ?? null);
+  private readonly phoneRequired = signal(false);
+  /** A phone step the user chose (from the profile) but doesn't have to finish. */
+  protected readonly canSkip = computed(() => this.step()?.channel === 'phone' && !this.phoneRequired());
   protected readonly status = signal<Status>('loading');
   protected readonly code = signal('');
   protected readonly error = signal<{ code: string; message: string } | null>(null);
@@ -78,7 +82,8 @@ export class VerifyPage {
     this.status.set('loading');
     this.loadError.set(null);
     try {
-      const [profile, settings] = await Promise.all([firstValueFrom(this.profiles.get()), this.verification.load()]);
+      const [profile, settings] = await Promise.all([firstValueFrom(this.profiles.get()), this.verification.load(true)]);
+      this.phoneRequired.set(settings.phoneVerificationRequired);
       const steps: Step[] = [];
       if (profile.email && !profile.emailVerified) steps.push({ channel: 'email', destination: profile.email });
       const wantsPhone =
@@ -115,7 +120,7 @@ export class VerifyPage {
       }
     } catch (error) {
       const apiError = ApiError.from(error);
-      if (apiError.code === 'otp_already_verified') {
+      if (apiError.code === 'otp_already_verified' || apiError.code === 'sms_unavailable') {
         await this.skipStep();
         return;
       }
@@ -180,6 +185,12 @@ export class VerifyPage {
           return false;
       }
     }
+  }
+
+  /** "Omitir por ahora": leave the phone unverified and go on. */
+  protected async skip(): Promise<void> {
+    if (!this.canSkip() || this.status() === 'verifying') return;
+    await this.skipStep();
   }
 
   private async skipStep(): Promise<void> {
