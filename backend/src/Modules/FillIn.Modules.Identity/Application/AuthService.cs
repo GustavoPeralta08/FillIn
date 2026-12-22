@@ -13,6 +13,7 @@ namespace FillIn.Modules.Identity.Application;
 
 internal sealed class AuthService(
     IdentityModuleDbContext db,
+    FillIn.Shared.Contracts.INotificationSender sms,
     UserManager<User> userManager,
     SignInManager<User> signInManager,
     TokenService tokens,
@@ -37,7 +38,13 @@ internal sealed class AuthService(
 
         if (email is null && phone is null)
         {
-            return IdentityErrors.EmailOrPhoneRequired;
+            return sms.IsAvailable ? IdentityErrors.EmailOrPhoneRequired : IdentityErrors.EmailRequired;
+        }
+
+        // Without SMS a phone can't be verified (nor receive a reset link): email is how the account is verified.
+        if (email is null && !sms.IsAvailable)
+        {
+            return IdentityErrors.EmailRequired;
         }
 
         if (email is not null && !ContactValidation.IsValidEmail(email))

@@ -1,5 +1,8 @@
 using FillIn.Modules.Identity.Application;
 using FillIn.Modules.Identity.Contracts;
+using FillIn.Modules.Identity.Options;
+using FillIn.Shared.Contracts;
+using Microsoft.Extensions.Options;
 using FillIn.Shared.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -70,6 +73,10 @@ internal static class AuthEndpoints
             twoFactor.MapPost("/dev-skip", async (TwoFactorDevSkipRequest request, HttpContext http, TwoFactorService service, RefreshCookie cookie, CancellationToken ct) =>
                 (await service.SkipInDevelopmentAsync(request.ChallengeToken, ct)).ToHttpResult(tokens => Results.Ok(cookie.Deliver(http, tokens))));
         }
+
+        // Public: what sign-up asks for (is the phone verified by SMS, and is that step required?).
+        auth.MapGet("/verification", (INotificationSender sms, IOptions<VerificationOptions> options) =>
+            Results.Ok(new VerificationSettingsResponse(sms.IsAvailable, sms.IsAvailable && options.Value.RequirePhone)));
 
         var otp = auth.MapGroup("/otp").RequireAuthorization();
 

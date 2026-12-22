@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ARGENTINA_MOBILE_PREFIX, ApiError, AuthFrame, AuthService, Icon, injectPostSignIn, toE164 } from '@fillin/shared';
+import {
+  ARGENTINA_MOBILE_PREFIX,
+  ApiError,
+  AuthFrame,
+  AuthService,
+  Icon,
+  VerificationSettingsService,
+  injectPostSignIn,
+  toE164,
+} from '@fillin/shared';
 import { SocialButtons } from './social-buttons';
 
 type ContactMethod = 'email' | 'phone';
@@ -10,6 +19,7 @@ type Field = 'name' | 'email' | 'phone' | 'password';
 /** API error code → the field it belongs to (anything else is shown above the button). */
 const FIELD_OF: Record<string, Field> = {
   invalid_name: 'name',
+  email_required: 'email',
   invalid_email: 'email',
   email_taken: 'email',
   invalid_phone: 'phone',
@@ -18,6 +28,8 @@ const FIELD_OF: Record<string, Field> = {
 };
 
 const phoneValidator = (control: AbstractControl) => (toE164(control.value ?? '') ? null : { phone: true });
+/** Optional phone: empty is fine, anything typed must be a valid number. */
+const optionalPhoneValidator = (control: AbstractControl) => (control.value?.trim() ? phoneValidator(control) : null);
 
 @Component({
   selector: 'fi-register-page',
@@ -28,12 +40,20 @@ const phoneValidator = (control: AbstractControl) => (toE164(control.value ?? ''
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);
+  private readonly verification = inject(VerificationSettingsService);
   private readonly router = inject(Router);
   protected readonly postSignIn = injectPostSignIn();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly phonePrefix = ARGENTINA_MOBILE_PREFIX;
   protected readonly method = signal<ContactMethod>('email');
+  /**
+   * With an SMS provider: sign up with email OR phone (each verified by its code). Without one (the default): email
+   * is required and verified, the phone is optional contact data with no SMS step.
+   */
+  protected readonly smsAvailable = computed(() => this.verification.settings()?.phoneVerificationAvailable ?? false);
+  protected readonly showEmail = computed(() => !this.smsAvailable() || this.method() === 'email');
+  protected readonly showPhone = computed(() => !this.smsAvailable() || this.method() === 'phone');
   protected readonly showPassword = signal(false);
   protected readonly submitting = signal(false);
   protected readonly submitted = signal(false);
@@ -44,19 +64,32 @@ export class RegisterPage {
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(120)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-    phone: new FormControl('', { nonNullable: true }),
+    phone: new FormControl('', { nonNullable: true, validators: [optionalPhoneValidator] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8), Validators.pattern(/\d/)] }),
   });
+
+  constructor() {
+    void this.verification.load().then(() => this.applyValidators());
+  }
 
   protected setMethod(method: ContactMethod): void {
     if (method === this.method()) return;
     this.method.set(method);
+    this.applyValidators();
+    this.clearServerError(method === 'email' ? 'phone' : 'email');
+  }
+
+  private applyValidators(): void {
     const { email, phone } = this.form.controls;
-    email.setValidators(method === 'email' ? [Validators.required, Validators.email] : null);
-    phone.setValidators(method === 'phone' ? [Validators.required, phoneValidator] : null);
+    if (this.smsAvailable()) {
+      email.setValidators(this.method() === 'email' ? [Validators.required, Validators.email] : null);
+      phone.setValidators(this.method() === 'phone' ? [Validators.required, phoneValidator] : null);
+    } else {
+      email.setValidators([Validators.required, Validators.email]);
+      phone.setValidators([optionalPhoneValidator]);
+    }
     email.updateValueAndValidity();
     phone.updateValueAndValidity();
-    this.clearServerError(method === 'email' ? 'phone' : 'email');
   }
 
   /** The message to show under a field, or null. Client rules show after blur or submit. */
@@ -104,8 +137,8 @@ export class RegisterPage {
     try {
       await this.auth.register({
         name: name.trim(),
-        email: this.method() === 'email' ? email.trim() : null,
-        phone: this.method() === 'phone' ? toE164(phone) : null,
+        email: this.showEmail() ? email.trim() : null,
+        phone: this.showPhone() && phone.trim() ? toE164(phone) : null,
         password,
       });
       await this.router.navigateByUrl('/verificar', { replaceUrl: true });

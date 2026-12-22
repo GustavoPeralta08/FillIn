@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using FillIn.Modules.Identity.Contracts;
+using FillIn.Modules.Identity.Domain;
 using FillIn.Testing;
 
 namespace FillIn.Modules.Identity.Tests;
@@ -33,10 +34,14 @@ public sealed partial class PasswordResetTests(FillInApiFactory factory)
     }
 
     [Fact]
-    public async Task Reset_by_phone_sends_an_sms()
+    public async Task Reset_by_phone_sends_an_sms_to_a_verified_phone()
     {
         var phone = ApiTestExtensions.NewPhone();
-        (await _client.RegisterAsync(phone: phone)).EnsureSuccessStatusCode();
+        // SMS links only go to a phone the owner proved is theirs (see PhoneVerificationOptionalTests).
+        var owner = await factory.CreateAuthenticatedClientAsync(phone: phone);
+        (await owner.PostAsJsonAsync("/api/auth/otp/request", new OtpRequest(OtpChannel.Phone), ApiTestExtensions.Json)).EnsureSuccessStatusCode();
+        (await owner.PostAsJsonAsync("/api/auth/otp/verify",
+            new OtpVerifyRequest(OtpChannel.Phone, factory.Notifications.LastCodeSentTo(phone)), ApiTestExtensions.Json)).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.OK, (await ForgotAsync(phone)).StatusCode);
 

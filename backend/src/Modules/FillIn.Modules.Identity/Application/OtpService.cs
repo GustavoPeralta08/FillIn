@@ -44,6 +44,11 @@ internal sealed class OtpService(
             return IdentityErrors.OtpAlreadyVerified(channel);
         }
 
+        if (channel == OtpChannel.Phone && !sender.IsAvailable)
+        {
+            return IdentityErrors.SmsUnavailable;
+        }
+
         var now = clock.GetUtcNow().UtcDateTime;
         var latest = await LatestCodeQuery(userId, channel).FirstOrDefaultAsync(ct);
         if (latest is not null && latest.CreatedAt + _options.ResendCooldown > now)

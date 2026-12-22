@@ -2,6 +2,15 @@ import type { Id, IsoDateTime, PadelCategory, RoleName } from './common';
 
 export type OtpChannel = 'email' | 'phone';
 
+/**
+ * What sign-up asks for (GET /api/auth/verification). Without an SMS provider the phone is optional and stays
+ * unverified, and email is required.
+ */
+export interface VerificationSettings {
+  readonly phoneVerificationAvailable: boolean;
+  readonly phoneVerificationRequired: boolean;
+}
+
 /** Email, phone (E.164) or both. */
 export interface RegisterRequest {
   readonly name: string;

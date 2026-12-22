@@ -3,6 +3,7 @@ using FillIn.Modules.Notifications.Email;
 using FillIn.Modules.Notifications.Endpoints;
 using FillIn.Modules.Notifications.Persistence;
 using FillIn.Modules.Notifications.Push;
+using FillIn.Modules.Notifications.Sms;
 using FillIn.Shared.Contracts;
 using FillIn.Shared.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -18,8 +19,8 @@ public static class NotificationsModule
             options.UseModuleDatabase(connectionString, NotificationsDbContext.Schema));
         services.AddOptions<WebPushOptions>().BindConfiguration(WebPushOptions.Section);
 
-        // SMS (stub) and email (log in development, SMTP or Resend in production).
-        services.AddSingleton<INotificationSender, LoggingNotificationSender>();
+        // SMS (Sms:Provider: None by default, Log in development) and email (log in development, SMTP or Resend).
+        services.AddSms();
         services.AddEmail();
 
         // Notification center + push.

@@ -125,3 +125,10 @@ legend {
     text-underline-offset: 3px;
   }
 }
+
+// "(opcional)" next to a field label.
+.optional {
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}

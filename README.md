@@ -58,7 +58,8 @@ from a web panel.
 - **Payments**: connect Mercado Pago and see what was charged.
 
 ### Accounts and security
-- Registration with **email and phone verification by one-time code**, password reset by email.
+- Registration with **email verification by one-time code**; the phone is optional and only verified by SMS once an
+  SMS provider is configured (`Sms:Provider`, `Verification:RequirePhone`). Password reset by email.
 - **Two-factor authentication (TOTP)**: optional for players, required for club and admin accounts.
 - Short-lived JWT access tokens plus a refresh token in an `HttpOnly`, `SameSite=Strict` cookie with silent refresh.
 - Rate limiting on sign-in endpoints, account lockout, strict CORS, HTTPS + HSTS behind the proxy, persisted Data
@@ -228,8 +229,8 @@ See **[DEPLOY.md](DEPLOY.md)** for the step-by-step guide and the full list of v
 
 ## Roadmap / pending
 
-- **SMS provider**: phone verification codes are currently written to the API log (stub). A real SMS provider is
-  required before production.
+- **SMS provider** (e.g. Twilio): the integration point is ready (`Sms:Provider`, an `INotificationSender`
+  implementation). Until then phones are optional and unverified, and sign-up is verified by email only.
 - **Mobile apps**: package the player app with Capacitor 8 (StatusBar, SplashScreen, safe areas, native push).
 - **Per-club Mercado Pago (OAuth)** as the default payment routing, so each club gets paid directly.
 - **End-to-end payment test** with Mercado Pago TEST credentials and a public webhook URL.

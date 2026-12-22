@@ -7,6 +7,7 @@ export * from './core/auth/auth.service';
 export * from './core/auth/auth.guards';
 export * from './core/auth/auth.interceptor';
 export * from './core/auth/token-store';
+export * from './core/auth/verification-settings';
 export type { SessionUser } from './core/auth/jwt';
 export * from './api';
 export { Icon } from './ui/icon/icon';

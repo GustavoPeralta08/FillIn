@@ -36,6 +36,11 @@ export class ProfileApi extends ApiBase {
     return this.http.post<OtpRequestedResponse>(this.url('/api/me/contact/change'), request);
   }
 
+  /** Only without an SMS provider: set the phone directly (unverified), or clear it with null. */
+  setPhone(phone: string | null) {
+    return this.http.put<ProfileResponse>(this.url('/api/me/phone'), { phone });
+  }
+
   confirmContactChange(request: ContactChangeConfirmRequest) {
     return this.http.post<ProfileResponse>(this.url('/api/me/contact/confirm'), request);
   }

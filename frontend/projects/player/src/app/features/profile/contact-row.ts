@@ -1,13 +1,24 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild, Injector } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiError, Icon, OtpInput, ProfileApi, formatPhone, toE164, type OtpChannel, type ProfileResponse } from '@fillin/shared';
+import {
+  ApiError,
+  Icon,
+  OtpInput,
+  ProfileApi,
+  VerificationSettingsService,
+  formatPhone,
+  toE164,
+  type OtpChannel,
+  type ProfileResponse,
+} from '@fillin/shared';
 
 type Step = 'view' | 'edit' | 'code';
 
 /**
  * Email or phone in the profile. Changing it sends a code to the NEW address; it only changes
- * once that code is entered, already verified.
+ * once that code is entered, already verified. Exception: without an SMS provider the phone is plain contact data,
+ * saved (or removed) directly and shown as unverified.
  */
 @Component({
   selector: 'fi-contact-row',
@@ -21,8 +32,10 @@ type Step = 'view' | 'edit' | 'code';
           <span class="row-value">{{ display(v) }}</span>
           @if (verified()) {
             <span class="pill ok"><fi-icon name="shield-check" size="sm" />Verificado</span>
+          } @else if (direct()) {
+            <span class="pill neutral">Sin verificar</span>
           } @else {
-            <a class="pill warn" routerLink="/verificar" [queryParams]="{ volver: '/perfil' }">Sin verificar · Verificar</a>
+            <a class="pill warn" routerLink="/verificar" [queryParams]="verifyParams()">Sin verificar · Verificar</a>
           }
         } @else {
           <span class="row-value muted">Sin {{ channel() === 'email' ? 'email' : 'celular' }}</span>
@@ -58,12 +71,19 @@ type Step = 'view' | 'edit' | 'code';
         </div>
         @if (error(); as message) {
           <p class="field-error" [id]="id + '-error'" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        } @else if (direct()) {
+          <p class="field-hint" [id]="id + '-hint'">Lo usamos solo para que te contacten por un partido. No te mandamos ningún código.</p>
         } @else {
           <p class="field-hint" [id]="id + '-hint'">Te mandamos un código para confirmar que es tuyo.</p>
         }
         <div class="actions">
+          @if (direct() && value()) {
+            <button type="button" class="btn btn-ghost danger" [disabled]="busy()" (click)="remove()"><span>Quitar celular</span></button>
+          }
           <button type="button" class="btn btn-ghost" (click)="cancel()"><span>Cancelar</span></button>
-          <button type="submit" class="btn btn-primary" [class.is-loading]="busy()" [attr.aria-busy]="busy()"><span>Enviar código</span></button>
+          <button type="submit" class="btn btn-primary" [class.is-loading]="busy()" [attr.aria-busy]="busy()">
+            <span>{{ direct() ? 'Guardar' : 'Enviar código' }}</span>
+          </button>
         </div>
       </form>
     }
@@ -93,6 +113,7 @@ type Step = 'view' | 'edit' | 'code';
 })
 export class ContactRow {
   private readonly api = inject(ProfileApi);
+  private readonly verification = inject(VerificationSettingsService);
   private readonly injector = inject(Injector);
 
   readonly channel = input.required<OtpChannel>();
@@ -103,6 +124,17 @@ export class ContactRow {
   private static nextId = 0;
   protected readonly id = `contact-${ContactRow.nextId++}`;
   protected readonly label = computed(() => (this.channel() === 'email' ? 'Email' : 'Celular'));
+  /** Phone without an SMS provider: saved directly, no code. */
+  protected readonly direct = computed(
+    () => this.channel() === 'phone' && this.verification.settings()?.phoneVerificationAvailable === false,
+  );
+  protected readonly verifyParams = computed(() =>
+    this.channel() === 'phone' ? { volver: '/perfil', canal: 'celular' } : { volver: '/perfil' },
+  );
+
+  constructor() {
+    void this.verification.load();
+  }
 
   protected readonly step = signal<Step>('view');
   protected readonly draft = signal('');
@@ -139,12 +171,36 @@ export class ContactRow {
     }
     this.busy.set(true);
     this.error.set(null);
+    if (this.direct()) {
+      await this.saveDirectly(value);
+      return;
+    }
     try {
       const sent = await firstValueFrom(this.api.requestContactChange({ channel: this.channel(), value }));
       this.target = value;
       this.sentTo.set(sent.sentTo);
       this.code.set('');
       this.step.set('code');
+    } catch (error) {
+      this.error.set(ApiError.from(error).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    await this.saveDirectly(null);
+  }
+
+  /** No SMS provider: PUT /api/me/phone (unverified). Expects busy already set. */
+  private async saveDirectly(phone: string | null): Promise<void> {
+    try {
+      const profile = await firstValueFrom(this.api.setPhone(phone));
+      this.step.set('view');
+      this.changed.emit(profile);
     } catch (error) {
       this.error.set(ApiError.from(error).message);
     } finally {

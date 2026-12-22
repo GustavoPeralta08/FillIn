@@ -4,6 +4,7 @@ import { AuthApi } from '../api/auth.api';
 import type { OtpChannel } from '../api/models/identity';
 import { ProfileApi } from '../api/profile.api';
 import { AuthService } from '../core/auth/auth.service';
+import { VerificationSettingsService } from '../core/auth/verification-settings';
 import { ApiError } from '../core/http/api-error';
 import { AuthFrame } from '../ui/auth-frame/auth-frame';
 import { Icon } from '../ui/icon/icon';
@@ -21,7 +22,8 @@ type Status = 'loading' | 'ready' | 'verifying' | 'verified';
 const SUCCESS_PAUSE_MS = 900;
 
 /**
- * After sign-up: enter the 6-digit codes sent to the email and/or phone, one after the other.
+ * After sign-up: enter the 6-digit code sent to the email, then the phone's (SMS) only where that step is required
+ * (Verification:RequirePhone with an SMS provider). Without it the phone stays optional and never blocks.
  * When everything is verified, continues to `next` (route data), or `?volver=`. Used by both apps.
  */
 @Component({
@@ -35,10 +37,13 @@ export class VerifyPage {
   private readonly authApi = inject(AuthApi);
   private readonly profiles = inject(ProfileApi);
   private readonly router = inject(Router);
+  private readonly verification = inject(VerificationSettingsService);
   protected readonly auth = inject(AuthService);
 
   /** ?volver=…: where to go afterwards when this isn't a fresh sign-up (e.g. after login). */
   readonly volver = input<string>();
+  /** ?canal=celular: the user asked to verify their phone (from the profile), even where it isn't required. */
+  readonly canal = input<string>();
   /** Route data: where a fresh sign-up continues (player: category onboarding; club: club sign-up). */
   readonly next = input('/');
   /** Route data: "Club" in the club panel. */
@@ -73,10 +78,14 @@ export class VerifyPage {
     this.status.set('loading');
     this.loadError.set(null);
     try {
-      const profile = await firstValueFrom(this.profiles.get());
+      const [profile, settings] = await Promise.all([firstValueFrom(this.profiles.get()), this.verification.load()]);
       const steps: Step[] = [];
       if (profile.email && !profile.emailVerified) steps.push({ channel: 'email', destination: profile.email });
-      if (profile.phone && !profile.phoneVerified) steps.push({ channel: 'phone', destination: formatPhone(profile.phone) });
+      const wantsPhone =
+        settings.phoneVerificationRequired || (settings.phoneVerificationAvailable && this.canal() === 'celular');
+      if (wantsPhone && profile.phone && !profile.phoneVerified) {
+        steps.push({ channel: 'phone', destination: formatPhone(profile.phone) });
+      }
       this.steps.set(steps);
       if (steps.length === 0) {
         await this.finish();
@@ -163,6 +172,7 @@ export class VerifyPage {
         }
         case 'otp_already_verified':
         case 'otp_no_destination':
+        case 'sms_unavailable':
           await this.skipStep();
           return false;
         default:

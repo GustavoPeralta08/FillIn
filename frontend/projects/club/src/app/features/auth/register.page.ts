@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ARGENTINA_MOBILE_PREFIX, ApiError, AuthFrame, AuthService, Icon, toE164 } from '@fillin/shared';
+import {
+  ApiError,
+  ARGENTINA_MOBILE_PREFIX,
+  AuthFrame,
+  AuthService,
+  Icon,
+  toE164,
+  VerificationSettingsService,
+} from '@fillin/shared';
 
 type Field = 'name' | 'email' | 'phone' | 'password';
 
@@ -16,10 +24,12 @@ const FIELD_OF: Record<string, Field> = {
 };
 
 const phoneValidator = (control: AbstractControl) => (toE164(control.value ?? '') ? null : { phone: true });
+/** Optional phone: empty is fine, anything typed must be a valid number. */
+const optionalPhoneValidator = (control: AbstractControl) => (control.value?.trim() ? phoneValidator(control) : null);
 
 /**
- * Step 1 of a club's sign-up: the admin's own account. Clubs give both email and phone (players
- * and FillIn reach them there); both are verified with a code next, then the club is loaded.
+ * Step 1 of a club's sign-up: the admin's own account. The email is verified with a code next, then the club is
+ * loaded. The phone is required and verified by SMS only where an SMS provider is configured; otherwise optional.
  */
 @Component({
   selector: 'fi-register-page',
@@ -30,6 +40,8 @@ const phoneValidator = (control: AbstractControl) => (toE164(control.value ?? ''
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);
+  private readonly verification = inject(VerificationSettingsService);
+  protected readonly smsAvailable = computed(() => this.verification.settings()?.phoneVerificationAvailable ?? false);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -43,9 +55,17 @@ export class RegisterPage {
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(120)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, phoneValidator] }),
+    phone: new FormControl('', { nonNullable: true, validators: [optionalPhoneValidator] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8), Validators.pattern(/\d/)] }),
   });
+
+  constructor() {
+    void this.verification.load().then((settings) => {
+      const phone = this.form.controls.phone;
+      phone.setValidators(settings.phoneVerificationAvailable ? [Validators.required, phoneValidator] : [optionalPhoneValidator]);
+      phone.updateValueAndValidity();
+    });
+  }
 
   protected errorFor(field: Field): string | null {
     const server = this.serverErrors()[field];
@@ -89,7 +109,7 @@ export class RegisterPage {
     const { name, email, phone, password } = this.form.getRawValue();
     this.submitting.set(true);
     try {
-      await this.auth.register({ name: name.trim(), email: email.trim(), phone: toE164(phone), password });
+      await this.auth.register({ name: name.trim(), email: email.trim(), phone: phone.trim() ? toE164(phone) : null, password });
       await this.router.navigateByUrl('/verificar', { replaceUrl: true });
     } catch (error) {
       const apiError = ApiError.from(error);

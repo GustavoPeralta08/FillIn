@@ -49,6 +49,11 @@ internal sealed class ProfileService(UserManager<User> userManager, INotificatio
         }
 
         var value = checkedValue.Value;
+        if (request.Channel == OtpChannel.Phone && !sender.IsAvailable)
+        {
+            return IdentityErrors.SmsUnavailable;   // the app uses SetPhoneAsync instead
+        }
+
         if (request.Channel == OtpChannel.Email)
         {
             var code = await userManager.GenerateChangeEmailTokenAsync(user, value);
@@ -107,6 +112,40 @@ internal sealed class ProfileService(UserManager<User> userManager, INotificatio
         if (phone == user.PhoneNumber) return IdentityErrors.SameContact(channel);
         if (await userManager.Users.AnyAsync(u => u.PhoneNumber == phone, ct)) return IdentityErrors.PhoneTaken;
         return phone;
+    }
+
+    /// <summary>
+    /// No SMS provider: the phone is just contact data. Set it (unverified) or clear it with null. With a provider,
+    /// phones change only through a code (RequestContactChangeAsync), so a verified phone stays verified.
+    /// </summary>
+    public async Task<Result<ProfileResponse>> SetPhoneAsync(Guid userId, SetPhoneRequest request, CancellationToken ct)
+    {
+        if (sender.IsAvailable)
+        {
+            return IdentityErrors.PhoneNeedsCode;
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return IdentityErrors.UserNotFound;
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Phone))
+        {
+            if (user.Email is null) return IdentityErrors.ContactRequired;
+            user.PhoneNumber = null;
+            user.PhoneNumberConfirmed = false;
+            return await SaveAsync(user);
+        }
+
+        if (!ContactValidation.TryNormalizePhone(request.Phone, out var phone)) return IdentityErrors.InvalidPhone;
+        if (phone == user.PhoneNumber) return await ToResponseAsync(user);
+        if (await userManager.Users.AnyAsync(u => u.PhoneNumber == phone && u.Id != user.Id, ct)) return IdentityErrors.PhoneTaken;
+
+        user.PhoneNumber = phone;
+        user.PhoneNumberConfirmed = false;
+        return await SaveAsync(user);
     }
 
     public async Task<Result<ProfileResponse>> GetAsync(Guid userId)

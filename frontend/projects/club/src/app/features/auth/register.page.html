@@ -55,7 +55,12 @@
       </div>
 
       <div class="field">
-        <label class="field-label" for="phone">Celular</label>
+        <label class="field-label" for="phone">
+          Celular
+          @if (!smsAvailable()) {
+            <span class="optional">(opcional)</span>
+          }
+        </label>
         <div class="control" [class.is-invalid]="errorFor('phone')">
           <span class="prefix" aria-hidden="true">{{ phonePrefix }}</span>
           <input

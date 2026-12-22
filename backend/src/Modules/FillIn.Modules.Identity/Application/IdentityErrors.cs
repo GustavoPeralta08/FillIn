@@ -13,6 +13,20 @@ internal static class IdentityErrors
     public static readonly Error EmailOrPhoneRequired =
         Error.Validation("email_or_phone_required", "Ingresá un email o un teléfono.");
 
+    /// <summary>No SMS provider: the account is verified by email, so it needs one.</summary>
+    public static readonly Error EmailRequired =
+        Error.Validation("email_required", "Ingresá tu email: lo usamos para verificar tu cuenta.");
+
+    public static readonly Error SmsUnavailable =
+        Error.Conflict("sms_unavailable", "Por ahora no podemos mandar SMS, así que no hace falta verificar el celular.");
+
+    /// <summary>With SMS available a phone only changes through its code (contact/change), so it stays verified.</summary>
+    public static readonly Error PhoneNeedsCode =
+        Error.Conflict("phone_needs_code", "Para cambiar el celular te mandamos un código por SMS.");
+
+    public static readonly Error ContactRequired =
+        Error.Validation("contact_required", "Tu cuenta necesita un email o un celular: no podés borrar el único que tenés.");
+
     public static readonly Error InvalidEmail =
         Error.Validation("invalid_email", "El email no es válido.");
 

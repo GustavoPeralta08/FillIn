@@ -53,6 +53,15 @@ public sealed record TwoFactorStatusResponse(bool Enabled, bool Required, int Re
 
 public sealed record OtpRequest(OtpChannel Channel);
 
+/// <summary>
+/// What sign-up asks for (public, read by the apps before showing the form). <paramref name="PhoneVerificationAvailable"/>
+/// false: no SMS provider, so email is required, the phone is optional and stays unverified.
+/// </summary>
+public sealed record VerificationSettingsResponse(bool PhoneVerificationAvailable, bool PhoneVerificationRequired);
+
+/// <summary>Without an SMS provider: set the phone directly (unverified), or clear it with null.</summary>
+public sealed record SetPhoneRequest(string? Phone);
+
 /// <summary>Step 1 of "forgot my password": the email or phone of the account.</summary>
 public sealed record PasswordResetRequest(string? Identifier, PasswordResetApp App = PasswordResetApp.Player);
 

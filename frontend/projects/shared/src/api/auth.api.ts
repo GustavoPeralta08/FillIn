@@ -19,6 +19,7 @@ import type {
   TwoFactorLoginRequest,
   TwoFactorSetupResponse,
   TwoFactorStatusResponse,
+  VerificationSettings,
 } from './models/identity';
 
 /** /api/auth. Normally used through AuthService, which keeps the session. */
@@ -32,6 +33,11 @@ export class AuthApi extends ApiBase {
    */
   private get options() {
     return this.store.usesCookie ? { headers: { 'X-FillIn-Client': 'web' }, withCredentials: true } : {};
+  }
+
+  /** Public: is the phone verified by SMS, and is that step required? */
+  verificationSettings() {
+    return this.http.get<VerificationSettings>(this.url('/api/auth/verification'));
   }
 
   register(request: RegisterRequest) {

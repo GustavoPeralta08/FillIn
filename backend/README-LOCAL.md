@@ -60,7 +60,13 @@ docker compose --profile tools run --rm --service-ports dotnet dotnet run --proj
 - **Partidos abiertos**: nunca se cancelan por no completarse; se juegan en su horario (los lugares pueden cubrirse fuera de la app). Anotarse no exige pago y nadie pierde el lugar por no pagar. El pago en la app (completo/dividido/alias) es opcional. `fillDeadline` es solo el límite para anotarse o salirse desde la app. Un club con pago online obligatorio retiene el partido hasta que quien organiza paga su seña; recién ahí se puede anotar gente.
 - **Liberación automática**: `HoldReleaser` solo libera retenciones vencidas (reservas o partidos que esperan la seña).
 - **Bloqueos**: son reservas con `source = 'block'` en Bookings (`/api/clubs/{clubId}/courts/{courtId}/blocks`), así que la misma exclusion constraint evita solapamientos. La tabla `clubs.blocks` se elimina (migración `MoveBlocksToBookings`; no copia datos: no había bloqueos en producción).
-- **Recuperar contraseña**: `POST /api/auth/password/forgot` y `/password/reset`. El envío está stubbeado (se loguea).
+- **Recuperar contraseña**: `POST /api/auth/password/forgot` y `/password/reset`. El link va por email; por SMS solo a un celular verificado y con proveedor de SMS.
+- **Celular y SMS** (`Sms:Provider`, `Verification:RequirePhone`):
+  - `Sms:Provider=None` (por defecto, también en producción): no se mandan SMS. El email es obligatorio y es lo único que se verifica al registrarse; el celular es opcional, queda **sin verificar** y se carga o borra desde el perfil sin código (`PUT /api/me/phone`). `POST /api/auth/otp/request` con canal teléfono responde `409 sms_unavailable`.
+  - `Sms:Provider=Log`: solo Development. Escribe cada SMS (con el código) en el log, para probar la verificación del celular; en Production la API no arranca con él.
+  - `Verification:RequirePhone=true`: obliga a verificar el celular después de registrarse. Necesita un proveedor de SMS; si no hay, la API no arranca.
+  - Las apps preguntan qué pedir con `GET /api/auth/verification` (público): `{ phoneVerificationAvailable, phoneVerificationRequired }`.
+  - Sumar un proveedor real (p. ej. Twilio): un valor nuevo en `SmsProvider` y sus credenciales en `SmsOptions`, una implementación de `INotificationSender` en `Modules/FillIn.Modules.Notifications/Sms/` (una llamada HTTP a la API del proveedor) y su caso en `AddSms()`.
 - Pendiente: persistir el key ring de Data Protection (hoy se pierde al reiniciar: invalida tokens de reseteo y de vendedor).
 
 ## Fotos de canchas
@@ -260,6 +266,8 @@ La API necesita `ConnectionStrings:FillIn` **y** `Jwt:SigningKey` o no arranca /
 | `Admin:BootstrapEmails` | No; es la forma de tener el primer admin en producción | variables de entorno |
 | `Admin:DevAccount:Email`, `Password` | No; solo Development (cuenta admin de prueba) | user-secrets |
 | `Database:MigrateOnStartup` | No: `true` en Development (appsettings) y en `docker-compose.prod.yml`, `false` si no. También existe el comando `dotnet FillIn.Api.dll migrate` | config / variables de entorno |
+| `Sms:Provider` | No: `None` (sin SMS, celular opcional). `Log` solo en Development | config / variables de entorno |
+| `Verification:RequirePhone` | No (`false`). `true` solo con un proveedor de SMS | config / variables de entorno |
 | `DevSeed:Password` | No; solo para el comando `seed` en Development (por defecto `Demo12345`) | user-secrets |
 | `Profile:Avatar:MaxBytes` | No (2 MB por defecto) | config |
 | `PasswordReset:LinkBase`, `ClubLinkBase` | No en local (`localhost:4200` / `4300`); sí en producción | config / variables de entorno |

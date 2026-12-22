@@ -91,6 +91,7 @@ En el panel de Mercado Pago, la URL de notificaciones es `https://app.<dominio>/
 
 | Variable | Ejemplo | Para qué |
 |---|---|---|
+| *(sin variable)* SMS | — | No hay proveedor de SMS todavía: el registro se verifica por email y el celular es opcional (sin verificar). Cuando se sume uno, se configura con `Sms__Provider` y, si se quiere obligar, `Verification__RequirePhone=true` (ver `backend/README-LOCAL.md`). |
 | `ADMIN_BOOTSTRAP_EMAIL` | `vos@fillin.com.ar` | Cuenta ya registrada que pasa a admin de FillIn (aprobación de clubes). |
 | `CORS_EXTRA_ORIGIN_1`, `CORS_EXTRA_ORIGIN_2` | `capacitor://localhost`, `https://localhost` | Orígenes extra, p. ej. la app nativa (Capacitor) cuando exista. |
 | `WEBPUSH_SUBJECT`, `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY` | `mailto:hola@fillin.com.ar`, *(clave pública VAPID)*, *(secreto)* | Notificaciones push. Sin las tres, push queda apagado. |

@@ -42,13 +42,16 @@ internal sealed class PasswordResetService(
         var link = $"{linkBase}?identifier={Uri.EscapeDataString(identifier)}&token={Uri.EscapeDataString(token)}";
         var minutes = (int)options.Value.TokenLifetime.TotalMinutes;
 
-        if (identifier.Contains('@') && user.Email is { } email)
+        // By SMS only to a verified phone: a link sent to a number nobody proved is theirs would hand the account over.
+        // Otherwise the account's email, even when they typed the phone.
+        var bySms = !identifier.Contains('@') && sender.IsAvailable && user.PhoneNumberConfirmed && user.PhoneNumber is not null;
+        if (bySms)
+        {
+            await sender.SendSmsAsync(user.PhoneNumber!, $"FillIn: elegí una contraseña nueva acá {link} (vence en {minutes} min).", ct);
+        }
+        else if (user.Email is { } email)
         {
             await emails.SendAsync(IdentityEmails.PasswordReset(email, link, minutes), ct);
-        }
-        else if (user.PhoneNumber is { } phone)
-        {
-            await sender.SendSmsAsync(phone, $"FillIn: elegí una contraseña nueva acá {link} (vence en {minutes} min).", ct);
         }
 
         return response;

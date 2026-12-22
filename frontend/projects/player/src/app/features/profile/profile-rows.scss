@@ -62,6 +62,12 @@
     background: var(--color-warning-soft);
     color: var(--color-on-warning-soft);
   }
+
+  // Unverified but nothing to do about it (no SMS provider): informative, not a call to action.
+  &.neutral {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+  }
 }
 
 .editor {

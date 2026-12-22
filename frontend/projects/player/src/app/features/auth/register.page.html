@@ -7,7 +7,7 @@
 
     <fi-social-buttons (signedIn)="postSignIn('/bienvenida')" />
 
-    <p class="divider">o con tu email o celular</p>
+    <p class="divider">{{ smsAvailable() ? 'o con tu email o celular' : 'o con tu email' }}</p>
 
     <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
@@ -28,20 +28,22 @@
         }
       </div>
 
-      <fieldset class="field method">
-        <legend class="field-label">¿Cómo querés registrarte?</legend>
-        <div class="segmented" role="radiogroup" aria-label="Registrarme con" [style.--selected]="method() === 'email' ? 0 : 1">
-          <span class="segmented-thumb" aria-hidden="true"></span>
-          <button type="button" role="radio" [attr.aria-checked]="method() === 'email'" (click)="setMethod('email')">
-            <fi-icon name="mail" size="sm" />Email
-          </button>
-          <button type="button" role="radio" [attr.aria-checked]="method() === 'phone'" (click)="setMethod('phone')">
-            <fi-icon name="phone" size="sm" />Celular
-          </button>
-        </div>
-      </fieldset>
+      @if (smsAvailable()) {
+        <fieldset class="field method">
+          <legend class="field-label">¿Cómo querés registrarte?</legend>
+          <div class="segmented" role="radiogroup" aria-label="Registrarme con" [style.--selected]="method() === 'email' ? 0 : 1">
+            <span class="segmented-thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" [attr.aria-checked]="method() === 'email'" (click)="setMethod('email')">
+              <fi-icon name="mail" size="sm" />Email
+            </button>
+            <button type="button" role="radio" [attr.aria-checked]="method() === 'phone'" (click)="setMethod('phone')">
+              <fi-icon name="phone" size="sm" />Celular
+            </button>
+          </div>
+        </fieldset>
+      }
 
-      @if (method() === 'email') {
+      @if (showEmail()) {
         <div class="field swap">
           <label class="field-label" for="email">Email</label>
           <div class="control" [class.is-invalid]="errorFor('email')">
@@ -73,9 +75,16 @@
             <p class="field-hint" id="email-hint">Te vamos a mandar un código para verificarlo.</p>
           }
         </div>
-      } @else {
+      }
+
+      @if (showPhone()) {
         <div class="field swap">
-          <label class="field-label" for="phone">Celular</label>
+          <label class="field-label" for="phone">
+            Celular
+            @if (!smsAvailable()) {
+              <span class="optional">(opcional)</span>
+            }
+          </label>
           <div class="control" [class.is-invalid]="errorFor('phone')">
             <span class="prefix" aria-hidden="true">{{ phonePrefix }}</span>
             <input
@@ -100,8 +109,10 @@
                 }
               </span>
             </p>
-          } @else {
+          } @else if (smsAvailable()) {
             <p class="field-hint" id="phone-hint">Código de área sin 0 y número sin 15. Te mandamos un SMS con un código.</p>
+          } @else {
+            <p class="field-hint" id="phone-hint">Código de área sin 0 y número sin 15. Para que te contacten por un partido; no te mandamos ningún código.</p>
           }
         </div>
       }

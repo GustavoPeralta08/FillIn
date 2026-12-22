@@ -39,6 +39,10 @@ internal static class ProfileEndpoints
                 (await service.RequestContactChangeAsync(http.User.GetUserId(), request, ct)).ToHttpResult(Results.Ok))
             .RequireRateLimiting(AuthRateLimiting.PolicyName);
 
+        // Without an SMS provider the phone is optional contact data: set or clear it directly (unverified).
+        me.MapPut("/phone", async (SetPhoneRequest request, HttpContext http, ProfileService service, CancellationToken ct) =>
+            (await service.SetPhoneAsync(http.User.GetUserId(), request, ct)).ToHttpResult(Results.Ok));
+
         me.MapPost("/contact/confirm", async (ContactChangeConfirmRequest request, HttpContext http, ProfileService service, CancellationToken ct) =>
                 (await service.ConfirmContactChangeAsync(http.User.GetUserId(), request, ct)).ToHttpResult(Results.Ok))
             .RequireRateLimiting(AuthRateLimiting.PolicyName);

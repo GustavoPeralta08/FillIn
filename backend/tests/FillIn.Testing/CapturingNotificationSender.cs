@@ -11,6 +11,9 @@ public sealed partial class CapturingNotificationSender : INotificationSender, I
     private readonly ConcurrentQueue<(string To, string Text)> _sent = new();
     private readonly ConcurrentQueue<EmailMessage> _emails = new();
 
+    /// <summary>Tests run as if an SMS provider were configured; <see cref="NoSmsSender"/> covers the case without one.</summary>
+    public bool IsAvailable => true;
+
     public Task SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default)
     {
         _sent.Enqueue((phoneNumber, message));
