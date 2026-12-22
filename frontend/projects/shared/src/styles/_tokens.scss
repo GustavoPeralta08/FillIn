@@ -1,0 +1,236 @@
+// FillIn design tokens: the ONLY place where colors, type, spacing, radii and motion are defined.
+// Components use the CSS custom properties below, never raw values. Branding is a placeholder:
+// change these values (and only these) to rebrand.
+//
+// Every color has a light and a dark value. The theme is chosen by ThemeService, which sets
+// <html data-theme="light|dark">; before Angular boots, the system setting applies through the
+// prefers-color-scheme fallback.
+
+@mixin light-colors {
+  color-scheme: light;
+
+  // Surfaces
+  --color-bg: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #eceee9;
+  --color-surface-raised: #ffffff;
+  // QR codes stay dark-on-light in both themes: many scanners can't read inverted codes.
+  --color-qr-module: #111513;
+  --color-qr-background: #ffffff;
+  --color-border: #dcdfd8;
+  --color-border-strong: #b9beb4;
+
+  // Text
+  --color-text: #151a18;
+  --color-text-muted: #59615d; // 5.9:1 on bg
+  --color-text-subtle: #6b736f; // 4.6:1 on bg: labels only
+
+  // Brand (placeholder: "court green" + "ball lime")
+  --color-primary: #0b7a4c; // 5.4:1 with on-primary
+  --color-primary-hover: #086440;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #dcf2e6;
+  --color-on-primary-soft: #075234;
+  --color-accent: #c8f04f;
+  --color-on-accent: #151a18;
+
+  // Feedback (always paired with an icon or text, never color alone)
+  --color-success: #0b7a4c;
+  --color-warning: #a14a07;
+  --color-danger: #c22a2a;
+  --color-on-danger: #ffffff;
+  --color-info: #1d55c9;
+
+  // Interaction
+  --color-focus-ring: #1d63d8;
+  --color-state-hover: rgb(21 26 24 / 0.06);
+  --color-state-pressed: rgb(21 26 24 / 0.1);
+  --color-scrim: rgb(10 14 12 / 0.48);
+  --color-danger-soft: #fdecec;
+  --color-on-danger-soft: #8f1d1d;
+  --color-success-soft: #dcf2e6;
+  --color-on-success-soft: #075234;
+  --color-warning-soft: #fdf0e3;
+  --color-on-warning-soft: #7a3604;
+  --color-info-soft: #e4ecfb;
+  --color-on-info-soft: #1a3f8f;
+
+  // Browser/OS chrome (meta theme-color, later the native status bar)
+  --color-bar: #ffffff;
+
+  // Third-party sign-in buttons: colors fixed by Google's and Apple's brand guidelines.
+  --color-google-bg: #ffffff;
+  --color-google-fg: #1f1f1f;
+  --color-google-border: #747775;
+  --color-apple-bg: #000000;
+  --color-apple-fg: #ffffff;
+
+  // Elevation
+  --shadow-sm: 0 1px 2px rgb(21 26 24 / 0.06), 0 1px 1px rgb(21 26 24 / 0.04);
+  --shadow-md: 0 4px 12px rgb(21 26 24 / 0.08), 0 1px 3px rgb(21 26 24 / 0.06);
+  --shadow-lg: 0 12px 32px rgb(21 26 24 / 0.12), 0 2px 6px rgb(21 26 24 / 0.06);
+}
+
+@mixin dark-colors {
+  color-scheme: dark;
+
+  --color-bg: #0d1110;
+  --color-surface: #151a18;
+  --color-surface-sunken: #0a0d0c;
+  --color-surface-raised: #1c2220;
+  --color-qr-module: #111513;
+  --color-qr-background: #ffffff;
+  --color-border: #29312e;
+  --color-border-strong: #3d4743;
+
+  --color-text: #e7ebe9;
+  --color-text-muted: #a2aca8; // 7.9:1 on bg
+  --color-text-subtle: #8a9490; // 5.8:1 on bg
+
+  --color-primary: #3ed08a;
+  --color-primary-hover: #5ddb9f;
+  --color-on-primary: #04170e;
+  --color-primary-soft: #133023;
+  --color-on-primary-soft: #8fe9bd;
+  --color-accent: #c8f04f;
+  --color-on-accent: #151a18;
+
+  --color-success: #3ed08a;
+  --color-warning: #f5b544;
+  --color-danger: #f47272;
+  --color-on-danger: #1d0707;
+  --color-info: #7ab0ff;
+
+  --color-focus-ring: #7ab0ff;
+  --color-state-hover: rgb(231 235 233 / 0.07);
+  --color-state-pressed: rgb(231 235 233 / 0.12);
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-danger-soft: #3a1717;
+  --color-on-danger-soft: #ffb4b4;
+  --color-success-soft: #133023;
+  --color-on-success-soft: #8fe9bd;
+  --color-warning-soft: #33240c;
+  --color-on-warning-soft: #f8cb7a;
+  --color-info-soft: #16243f;
+  --color-on-info-soft: #a9c8ff;
+
+  --color-bar: #151a18;
+
+  --color-google-bg: #131314;
+  --color-google-fg: #e3e3e3;
+  --color-google-border: #8e918f;
+  --color-apple-bg: #ffffff;
+  --color-apple-fg: #000000;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+:root {
+  @include light-colors;
+
+  // Typography (placeholder: system fonts, no network needed inside the native app)
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+
+  --text-xs: 0.75rem; // 12
+  --text-sm: 0.875rem; // 14
+  --text-md: 1rem; // 16, body
+  --text-lg: 1.125rem; // 18
+  --text-xl: 1.375rem; // 22
+  --text-2xl: 1.75rem; // 28
+  --text-3xl: 2.125rem; // 34
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.015em;
+
+  // Spacing (4pt grid)
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  // Radii
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  // Sizing
+  --touch-target: 48px;
+  --icon-sm: 18px;
+  --icon-md: 22px;
+  --icon-lg: 28px;
+  --bottom-nav-height: 64px;
+  --top-bar-height: 56px;
+  --rail-width: 88px;
+  --control-height: 52px;
+  --sidebar-width: 256px;
+  --content-max-width: 1200px;
+
+  // Motion: decelerate on enter, accelerate on exit; exits ~65% of enters.
+  --duration-instant: 90ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  // Layers
+  // Logo colors of "Sign in with Google" (official mark, not themeable).
+  --brand-google-blue: #4285f4;
+  --brand-google-red: #ea4335;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-green: #34a853;
+
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-drawer: 40;
+  --z-overlay: 100;
+  --z-toast: 1000;
+
+  // Safe areas (notch, home indicator) for the native app
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+// System setting, until ThemeService (or the boot script) sets data-theme.
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-colors;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark-colors;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0.01ms;
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+}

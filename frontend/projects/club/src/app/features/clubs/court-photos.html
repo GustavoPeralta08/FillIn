@@ -1,0 +1,60 @@
+<section class="photos" aria-labelledby="photos-title">
+  <header class="photos-head">
+    <div>
+      <h2 id="photos-title">Fotos de {{ court().name }}</h2>
+      <p>Los jugadores las ven al buscar turnos y en el detalle de la cancha. La primera es la portada.</p>
+    </div>
+    <span class="count" [class.is-full]="full()">{{ count() }} de {{ maxPhotos }}</span>
+  </header>
+
+  <ul class="grid" role="list">
+    @for (photo of photos(); track photo.id; let i = $index) {
+      <li class="tile" [class.is-deleting]="deleting() === photo.id">
+        <img [src]="photo.url | fiMedia" [alt]="'Foto ' + (i + 1) + ' de ' + court().name" loading="lazy" />
+        @if (i === 0) {
+          <span class="cover">Portada</span>
+        }
+        <button
+          type="button"
+          class="remove"
+          [attr.aria-label]="'Borrar la foto ' + (i + 1)"
+          [disabled]="deleting() !== null"
+          (click)="remove(photo, i)"
+        >
+          <fi-icon name="trash" size="sm" />
+        </button>
+      </li>
+    }
+    @for (item of uploading(); track item.key) {
+      <li class="tile is-uploading" aria-busy="true">
+        <img [src]="item.preview" alt="" />
+        <span class="progress"><span class="spinner" aria-hidden="true"></span>Subiendo…</span>
+      </li>
+    }
+    @if (!full()) {
+      <li class="tile add-tile">
+        <label class="add" data-testid="add-photo">
+          <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFiles($event)" />
+          <fi-icon name="camera" />
+          <strong>{{ photos().length === 0 ? 'Subir fotos' : 'Agregar fotos' }}</strong>
+          <span>JPG, PNG o WebP · hasta 5 MB</span>
+        </label>
+      </li>
+    }
+  </ul>
+
+  @if (photos().length === 0 && uploading().length === 0) {
+    <p class="hint"><fi-icon name="image" size="sm" />Una cancha con fotos se elige más. Sacalas de día y con la cancha vacía.</p>
+  }
+
+  <div aria-live="polite">
+    @if (errors().length > 0) {
+      <ul class="alert alert-danger errors" role="list">
+        @for (message of errors(); track $index) {
+          <li><fi-icon name="alert" size="sm" />{{ message }}</li>
+        }
+      </ul>
+    }
+  </div>
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+</section>

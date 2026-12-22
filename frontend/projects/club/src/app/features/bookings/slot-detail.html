@@ -1,0 +1,67 @@
+@let c = cell();
+<div class="sd">
+  <p class="sd-kind" [class]="'sd-kind is-' + c.kind">
+    <span class="sd-dot" aria-hidden="true"></span>{{ KIND_LABEL[c.kind] }}
+  </p>
+
+  <dl class="sd-facts">
+    <div><dt>Cancha</dt><dd>{{ c.courtName }}</dd></div>
+    <div><dt>Cuándo</dt><dd>{{ when() }}</dd></div>
+
+    @if (booking(); as b) {
+      <div><dt>{{ b.source === 'manual' ? 'A nombre de' : 'Reservó' }}</dt><dd>{{ b.who }}</dd></div>
+      <div>
+        <dt>Origen</dt>
+        <dd>{{ b.source === 'manual' ? 'Reserva manual (teléfono o mostrador)' : b.isOpenMatch ? 'Partido abierto en FillIn' : 'Reserva en FillIn' }}</dd>
+      </div>
+      @if (b.source === 'app') {
+        <div><dt>Jugadores</dt><dd>{{ b.players }} de {{ b.totalSlots }}</dd></div>
+      }
+      <div><dt>Cómo se paga</dt><dd>{{ MODE_LABEL[b.paymentMode] }}</dd></div>
+    } @else if (c.block; as x) {
+      <div><dt>Motivo</dt><dd>{{ BLOCK_LABEL[x.reason] }}</dd></div>
+    }
+  </dl>
+
+  @if (booking(); as b) {
+    <section class="sd-money" aria-label="Pago">
+      <div class="sd-money-head">
+        <strong>{{ PAYMENT_LABEL[b.payment] }}</strong>
+        <span class="tabular">{{ formatArs(b.paidAmount) }} de {{ formatArs(b.price) }}</span>
+      </div>
+      <div class="sd-bar" role="progressbar" aria-label="Cobrado" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+        <span [style.width.%]="progress()"></span>
+      </div>
+      @if (b.status === 'held' && b.holdExpiresAt) {
+        <p class="sd-note">
+          <fi-icon name="hourglass" size="sm" />
+          @if (b.isOpenMatch) {
+            Busca jugadores. Si no se completa antes de las {{ formatTime(b.holdExpiresAt) }}, el turno se libera.
+          } @else {
+            Está pagando. Si no paga antes de las {{ formatTime(b.holdExpiresAt) }}, el turno se libera.
+          }
+        </p>
+      }
+    </section>
+
+    @if (b.paymentMode === 'offline') {
+      @if (error(); as e) {
+        <p class="alert alert-danger" role="alert">{{ e }}</p>
+      }
+      @if (b.payment === 'paid') {
+        <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="setCollected(false)">
+          <fi-icon name="rotate-cw" size="sm" /><span>Marcar como no cobrada</span>
+        </button>
+      } @else {
+        <button type="button" class="btn btn-primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="setCollected(true)">
+          <fi-icon name="check" size="sm" /><span>{{ saving() ? 'Guardando…' : 'Marcar como cobrada' }}</span>
+        </button>
+      }
+    }
+  } @else if (c.block) {
+    <p class="sd-note"><fi-icon name="lock" size="sm" />Mientras dure el bloqueo nadie puede reservar esta cancha.</p>
+    <a class="btn btn-secondary" routerLink="/canchas" [queryParams]="{ cancha: c.courtId, ver: 'bloqueos' }">
+      <span>Ver o quitar bloqueos</span><fi-icon name="chevron-right" size="sm" />
+    </a>
+  }
+</div>

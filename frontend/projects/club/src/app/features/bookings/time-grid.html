@@ -1,0 +1,52 @@
+<div class="tg-scroll" tabindex="-1" #scroller>
+  <div class="tg" [style.--cols]="columns().length">
+    <div class="tg-corner" aria-hidden="true"></div>
+    @for (col of columns(); track col.key) {
+      <div class="tg-head" [class.is-today]="col.highlight">
+        <strong>{{ col.title }}</strong>
+        <span>{{ col.subtitle }}</span>
+      </div>
+    }
+
+    <div class="tg-axis" aria-hidden="true" [style.height.px]="height()">
+      @for (h of hours(); track h.top) {
+        <span [style.top.px]="h.top">{{ h.label }}</span>
+      }
+    </div>
+
+    @for (col of columns(); track col.key) {
+      <section class="tg-col" [class.is-today]="col.highlight" [attr.aria-label]="col.title + ', ' + col.subtitle" [style.height.px]="height()">
+        @if (col.isToday && nowTop() !== null) {
+          <div class="tg-now" [style.top.px]="nowTop()" aria-hidden="true"><span>{{ nowLabel() }}</span></div>
+        }
+        @for (cell of col.cells; track cell.key) {
+          @if (size(cell) > 0) {
+            <button
+              type="button"
+              [class]="'slot is-' + cell.kind"
+              [class.is-past]="cell.past"
+              [class.is-compact]="size(cell) < 52"
+              [class.is-highlight]="cell.booking && cell.booking.id === highlight()"
+              [style.top.px]="top(cell) + 1"
+              [style.height.px]="size(cell) - 3"
+              [style.--lane]="cell.lane"
+              [style.--lanes]="cell.lanes"
+              [disabled]="cell.kind === 'free' && cell.past"
+              [attr.aria-label]="label(cell)"
+              (click)="picked.emit(cell)"
+            >
+              <span class="slot-time">{{ clockOf(cell.start) }} – {{ clockOf(cell.end) }}</span>
+              @if (cell.booking; as b) {
+                <span class="slot-who">{{ b.who }}</span>
+              }
+              <span class="slot-status"><fi-icon [name]="icon(cell)" size="sm" />{{ status(cell) }}</span>
+            </button>
+          }
+        }
+        @if (col.cells.length === 0) {
+          <p class="tg-empty">Sin turnos</p>
+        }
+      </section>
+    }
+  </div>
+</div>

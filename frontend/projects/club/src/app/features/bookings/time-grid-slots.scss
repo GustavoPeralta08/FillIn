@@ -1,0 +1,167 @@
+// A slot: free turn, booking (booked / paid) or block. Colour, icon and text all say the state.
+
+.slot {
+  --inset: 3px;
+  position: absolute;
+  left: calc(var(--inset) + (100% - 2 * var(--inset)) * var(--lane) / var(--lanes));
+  width: calc((100% - 2 * var(--inset)) / var(--lanes) - 2px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-align: left;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    transform var(--duration-instant) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+
+  &:hover:not(:disabled) {
+    z-index: 1;
+    box-shadow: var(--shadow-md);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    z-index: 1;
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
+
+  > * {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.slot-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.slot-who {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.slot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  fi-icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.is-free {
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+
+  .slot-status fi-icon {
+    color: var(--color-primary);
+    transition: transform var(--duration-fast) var(--ease-spring);
+  }
+
+  &:hover:not(:disabled) {
+    border-style: solid;
+    border-color: var(--color-primary);
+    color: var(--color-text);
+
+    .slot-status fi-icon {
+      transform: rotate(90deg) scale(1.15);
+    }
+  }
+
+  &.is-past {
+    opacity: 0.45;
+    cursor: default;
+
+    .slot-status fi-icon {
+      display: none;
+    }
+  }
+}
+
+.is-booked,
+.is-paid {
+  border-left-width: 3px;
+}
+
+.is-booked {
+  border-color: var(--color-info);
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.is-paid {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.is-blocked {
+  border-color: var(--color-border-strong);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-surface-sunken) 0 8px,
+    var(--color-surface) 8px 16px
+  );
+  color: var(--color-text-muted);
+}
+
+.is-past:not(.is-free) {
+  opacity: 0.7;
+}
+
+// Short slots: one line, time + state.
+.is-compact {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 0;
+
+  .slot-who {
+    font-size: var(--text-xs);
+  }
+
+  .slot-time,
+  .slot-status {
+    flex-shrink: 0;
+  }
+}
+
+// A booking just created or changed: a soft ring that fades.
+.is-highlight {
+  z-index: 1;
+  animation: slot-flash 1.6s var(--ease-out);
+}
+
+@keyframes slot-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-focus-ring);
+    transform: scale(0.96);
+  }
+  25% {
+    box-shadow: 0 0 0 4px var(--color-focus-ring);
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FillIn.Api/FillIn.Api.csproj" />
+    <Project Path="src/FillIn.Shared/FillIn.Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/FillIn.Modules.Bookings/FillIn.Modules.Bookings.csproj" />
+    <Project Path="src/Modules/FillIn.Modules.Clubs/FillIn.Modules.Clubs.csproj" />
+    <Project Path="src/Modules/FillIn.Modules.Identity/FillIn.Modules.Identity.csproj" />
+    <Project Path="src/Modules/FillIn.Modules.Matches/FillIn.Modules.Matches.csproj" />
+    <Project Path="src/Modules/FillIn.Modules.Notifications/FillIn.Modules.Notifications.csproj" />
+    <Project Path="src/Modules/FillIn.Modules.Payments/FillIn.Modules.Payments.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FillIn.Modules.Bookings.Tests/FillIn.Modules.Bookings.Tests.csproj" />
+    <Project Path="tests/FillIn.Modules.Identity.Tests/FillIn.Modules.Identity.Tests.csproj" />
+    <Project Path="tests/FillIn.Modules.Payments.Tests/FillIn.Modules.Payments.Tests.csproj" />
+    <Project Path="tests/FillIn.Testing/FillIn.Testing.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,127 @@
+<fi-auth-frame brandSuffix="Club">
+  <div class="stack stagger">
+    <header class="intro">
+      <p class="step">Paso 1 de 3 · Tu cuenta</p>
+      <h1>Registrá tu club</h1>
+      <p>Primero, tu cuenta de administrador. Después cargás el club y sus canchas.</p>
+    </header>
+
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label class="field-label" for="name">Tu nombre y apellido</label>
+        <div class="control" [class.is-invalid]="errorFor('name')">
+          <input
+            id="name"
+            formControlName="name"
+            autocomplete="name"
+            autocapitalize="words"
+            [attr.aria-invalid]="!!errorFor('name')"
+            [attr.aria-describedby]="errorFor('name') ? 'name-error' : null"
+            (input)="clearServerError('name')"
+          />
+        </div>
+        @if (errorFor('name'); as message) {
+          <p class="field-error" id="name-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="email">Email</label>
+        <div class="control" [class.is-invalid]="errorFor('email')">
+          <input
+            id="email"
+            type="email"
+            inputmode="email"
+            formControlName="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="club@gmail.com"
+            [attr.aria-invalid]="!!errorFor('email')"
+            [attr.aria-describedby]="errorFor('email') ? 'email-error' : 'email-hint'"
+            (input)="clearServerError('email')"
+          />
+        </div>
+        @if (errorFor('email'); as message) {
+          <p class="field-error" id="email-error">
+            <fi-icon name="alert" size="sm" />{{ message }}
+            @if (isTaken('email')) {
+              <a class="link" routerLink="/ingresar">Ingresá con esa cuenta</a>
+            }
+          </p>
+        } @else {
+          <p class="field-hint" id="email-hint">Ahí te avisamos cuando verifiquemos el club.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="phone">Celular</label>
+        <div class="control" [class.is-invalid]="errorFor('phone')">
+          <span class="prefix" aria-hidden="true">{{ phonePrefix }}</span>
+          <input
+            id="phone"
+            type="tel"
+            inputmode="tel"
+            formControlName="phone"
+            autocomplete="tel-national"
+            placeholder="351 123 4567"
+            [attr.aria-invalid]="!!errorFor('phone')"
+            [attr.aria-describedby]="errorFor('phone') ? 'phone-error' : 'phone-hint'"
+            (input)="clearServerError('phone')"
+          />
+        </div>
+        @if (errorFor('phone'); as message) {
+          <p class="field-error" id="phone-error">
+            <fi-icon name="alert" size="sm" />{{ message }}
+            @if (isTaken('phone')) {
+              <a class="link" routerLink="/ingresar">Ingresá con esa cuenta</a>
+            }
+          </p>
+        } @else {
+          <p class="field-hint" id="phone-hint">Código de área sin 0 y número sin 15.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="password">Contraseña</label>
+        <div class="control" [class.is-invalid]="errorFor('password')">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            [attr.aria-invalid]="!!errorFor('password')"
+            [attr.aria-describedby]="errorFor('password') ? 'password-error' : 'password-hint'"
+            (input)="clearServerError('password')"
+          />
+          <button
+            type="button"
+            class="control-button"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-pressed]="showPassword()"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <fi-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm" />
+          </button>
+        </div>
+        @if (errorFor('password'); as message) {
+          <p class="field-error" id="password-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        } @else {
+          <p class="field-hint" id="password-hint">Al menos 8 caracteres y un número.</p>
+        }
+      </div>
+
+      <div aria-live="polite">
+        @if (formError(); as message) {
+          <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [class.is-loading]="submitting()" [attr.aria-busy]="submitting()">
+        <span>Crear cuenta y seguir</span>
+      </button>
+    </form>
+
+    <p class="switch">¿Ya tenés cuenta? <a class="link" routerLink="/ingresar">Ingresá</a></p>
+  </div>
+</fi-auth-frame>

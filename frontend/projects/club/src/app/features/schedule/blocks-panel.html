@@ -1,0 +1,129 @@
+<div class="layout">
+  <section class="list-card" aria-labelledby="blocks-title">
+    <h2 id="blocks-title">Bloqueos de {{ court().name }}</h2>
+    <p class="lead">Los próximos 90 días. En esos horarios no se puede reservar.</p>
+
+    @if (loading()) {
+      <div class="bone row-bone"></div>
+      <div class="bone row-bone"></div>
+    } @else if (loadError(); as message) {
+      <p class="alert alert-danger" role="alert">
+        <fi-icon name="alert" size="sm" />{{ message }}
+        <button type="button" class="link" (click)="load()">Reintentar</button>
+      </p>
+    } @else if (views().length === 0) {
+      <div class="empty">
+        <span class="empty-icon" aria-hidden="true"><fi-icon name="calendar-check" /></span>
+        <p>No hay bloqueos: la cancha está disponible en todos sus turnos.</p>
+      </div>
+    } @else {
+      <ul class="blocks" role="list">
+        @for (v of views(); track v.block.id) {
+          <li class="block" [class.is-removing]="removing() === v.block.id">
+            <span class="reason" [class]="v.block.reason">{{ v.reason }}</span>
+            <span class="when">
+              <strong>{{ v.date }}</strong>
+              <span>{{ v.time }}</span>
+            </span>
+            <button
+              type="button"
+              class="icon-button remove"
+              [attr.aria-label]="'Quitar bloqueo del ' + v.date + ', ' + v.time"
+              [disabled]="removing() !== null"
+              (click)="remove(v.block)"
+            >
+              <fi-icon name="trash" size="sm" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="notice" role="status" aria-live="polite">
+      @if (notice(); as n) {
+        <span class="toast">
+          {{ n.text }}
+          @if (n.undo; as b) {
+            <button type="button" class="undo" (click)="undoRemove(b)">Deshacer</button>
+          }
+        </span>
+      }
+    </div>
+  </section>
+
+  <form class="form-card" (submit)="$event.preventDefault(); create()" novalidate aria-labelledby="new-block-title">
+    <h2 id="new-block-title"><fi-icon name="lock" size="sm" />Bloquear horario</h2>
+
+    <fieldset>
+      <legend class="field-label">Motivo</legend>
+      <div class="reasons">
+        @for (r of reasons; track r.value) {
+          <label class="reason-option" [class.is-selected]="reason() === r.value" [class.is-invalid]="submitted() && !reason()">
+            <input class="visually-hidden" type="radio" name="block-reason" [value]="r.value" [checked]="reason() === r.value" (change)="reason.set(r.value)" />
+            <strong>{{ r.label }}</strong>
+            <span>{{ r.hint }}</span>
+          </label>
+        }
+      </div>
+      @if (submitted() && errors()['reason']; as e) {
+        <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+      }
+    </fieldset>
+
+    <label class="check">
+      <input type="checkbox" [checked]="allDay()" (change)="allDay.set(!allDay())" />
+      <span>Todo el día</span>
+    </label>
+
+    <div class="period" [class.all-day]="allDay()">
+      <div class="field">
+        <label class="field-label" for="block-from-date">Desde</label>
+        <div class="pair">
+          <div class="control"><input #fd id="block-from-date" type="date" [min]="today" [value]="fromDate()" (input)="setFromDate(fd.value)" /></div>
+          @if (!allDay()) {
+            <div class="control time"><input #ft aria-label="Hora de inicio" type="time" step="900" [value]="fromTime()" (input)="fromTime.set(ft.value)" /></div>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="block-to-date">Hasta</label>
+        <div class="pair">
+          <div class="control"><input #td id="block-to-date" type="date" [min]="fromDate()" [value]="toDate()" (input)="toDate.set(td.value)" /></div>
+          @if (!allDay()) {
+            <div class="control time"><input #tt aria-label="Hora de fin" type="time" step="900" [value]="toTime()" (input)="toTime.set(tt.value)" /></div>
+          }
+        </div>
+      </div>
+    </div>
+    @if (submitted() && errors()['period']; as e) {
+      <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+    }
+
+    @if (courts().length > 1) {
+      <fieldset>
+        <legend class="field-label">Canchas</legend>
+        <div class="filter-chips">
+          @for (c of courts(); track c.id) {
+            <label class="filter-chip" [class.is-selected]="targets().has(c.id)">
+              <input class="visually-hidden" type="checkbox" [checked]="targets().has(c.id)" (change)="toggleTarget(c.id)" />
+              {{ c.name }}
+            </label>
+          }
+        </div>
+        @if (submitted() && errors()['courts']; as e) {
+          <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+        }
+      </fieldset>
+    }
+
+    <div aria-live="polite">
+      @if (formError(); as message) {
+        <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block" [class.is-loading]="creating()" [attr.aria-busy]="creating()">
+      <span>Bloquear{{ targets().size > 1 ? ' en ' + targets().size + ' canchas' : '' }}</span>
+    </button>
+  </form>
+</div>

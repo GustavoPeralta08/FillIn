@@ -1,0 +1,60 @@
+<header class="top-bar">
+  <a routerLink="/" class="brand-link" aria-label="FillIn, inicio"><fi-brand /></a>
+  <div class="top-actions">
+    <fi-theme-switcher />
+    @if (auth.isAuthenticated()) {
+      <a
+        routerLink="/notificaciones"
+        routerLinkActive="is-active"
+        class="bell"
+        [attr.aria-label]="unread() > 0 ? 'Notificaciones, ' + unread() + ' sin leer' : 'Notificaciones'"
+      >
+        <fi-icon name="bell" />
+        @if (unread() > 0) {
+          <span class="badge" aria-hidden="true">{{ unread() > 9 ? '9+' : unread() }}</span>
+        }
+      </a>
+
+    } @else {
+      <a routerLink="/ingresar" class="sign-in">
+        <fi-icon name="log-in" size="sm" />
+        <span class="sign-in-label">Ingresar</span>
+      </a>
+    }
+  </div>
+</header>
+
+<main id="contenido" class="content" tabindex="-1">
+  <router-outlet />
+</main>
+
+<nav class="nav" aria-label="Principal">
+  <ul class="nav-list">
+    @for (item of nav; track item.path) {
+      <li>
+        <a
+          class="nav-item"
+          [routerLink]="item.path"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="indicator" aria-hidden="true"></span>
+          <fi-icon class="nav-icon" [name]="item.icon" />
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      </li>
+    }
+    <!-- Profile last: the end of the bottom bar, the very bottom of the side rail. Sign-out lives in its menu. -->
+    <li class="nav-account">
+      @if (auth.isAuthenticated()) {
+        <fi-account-menu />
+      } @else {
+        <a class="nav-item" routerLink="/perfil" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+          <span class="indicator" aria-hidden="true"></span>
+          <fi-icon class="nav-icon" name="user" />
+          <span class="nav-label">Perfil</span>
+        </a>
+      }
+    </li>
+  </ul>
+</nav>

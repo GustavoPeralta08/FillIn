@@ -1,0 +1,116 @@
+# Local FillIn environment. PostgreSQL (and the .NET SDK for migrations/tests) run in Linux
+# containers, so no unsigned binary is loaded on Windows (Smart App Control stays On).
+#
+#   docker compose up -d                                      -> PostgreSQL + Adminer
+#   docker compose --profile tools run --rm dotnet <command>  -> dotnet inside a container
+
+name: fillin
+
+services:
+  postgres:
+    image: postgres:19
+    # Test projects run in parallel and each API host keeps its own connection pool.
+    command: ["postgres", "-c", "max_connections=300"]
+    container_name: fillin-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fillin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fillin_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-fillin}
+      TZ: America/Argentina/Cordoba
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - fillin-pgdata:/var/lib/postgresql
+      # Runs once, on the first start of an empty volume: enables btree_gist.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  adminer:
+    image: adminer:latest
+    container_name: fillin-adminer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
+
+  # The API, built from the current source (Dockerfile). http://localhost:5281 from Windows.
+  #   docker compose up -d --build api
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fillin-api:dev
+    container_name: fillin-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Development: Swagger UI and user-secrets on. Secrets come from the container secret store below
+      # (ConnectionStrings:FillIn there points at the postgres service), never from this file.
+      ASPNETCORE_ENVIRONMENT: Development
+      TZ: America/Argentina/Cordoba
+      # Dev emails: logged (docker logs fillin-api) and saved as HTML in ./docker/outbox to preview them.
+      Email__LogOutboxPath: /app/outbox
+      # Mercado Pago: the public HTTPS URL of this API (ngrok tunnel locally, the domain on the VPS) for the webhook,
+      # and where the player app runs for the return screen. Set them in backend/.env or the shell, never hardcode.
+      Payments__MercadoPago__PublicApiBaseUrl: ${FILLIN_PUBLIC_API_URL:-}
+      Payments__MercadoPago__PlayerAppBaseUrl: ${FILLIN_PLAYER_APP_URL:-http://localhost:4200}
+    ports:
+      - "127.0.0.1:5281:5281"
+    volumes:
+      - ${USER_SECRETS_PATH:-./docker/usersecrets}:/home/app/.microsoft/usersecrets:ro
+      - fillin-dp-keys:/app/keys
+      - fillin-uploads:/app/uploads
+      - ./docker/outbox:/app/outbox
+    healthcheck:
+      # The runtime image has no curl: a raw HTTP request to /health with bash.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/5281 && printf \"GET /health HTTP/1.0\r\n\r\n\" >&3 && grep -q OK <&3'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  # .NET 10 SDK on Linux: dotnet ef, dotnet test, dotnet run. Not started by `up`.
+  dotnet:
+    profiles: ["tools"]
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    working_dir: /src
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__FillIn: Host=postgres;Port=5432;Database=${POSTGRES_DB:-fillin};Username=${POSTGRES_USER:-fillin};Password=${POSTGRES_PASSWORD:-fillin_dev_password}
+      FILLIN_TEST_DB: Host=postgres;Port=5432;Username=${POSTGRES_USER:-fillin};Password=${POSTGRES_PASSWORD:-fillin_dev_password}
+      # Keep Linux build output away from the Windows bin/obj folders in the shared source mount.
+      UseArtifactsOutput: "true"
+      ArtifactsPath: /artifacts
+      NUGET_PACKAGES: /nuget
+      DOTNET_CLI_HOME: /dotnet-home
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    volumes:
+      - .:/src
+      - fillin-artifacts:/artifacts
+      - fillin-nuget:/nuget
+      - fillin-dotnet-home:/dotnet-home
+      # Dev secrets (dotnet user-secrets): a gitignored folder next to the code. Point USER_SECRETS_PATH at
+      # %APPDATA%\Microsoft\UserSecrets to share them with a dotnet installed on the host.
+      - ${USER_SECRETS_PATH:-./docker/usersecrets}:/root/.microsoft/usersecrets
+
+volumes:
+  fillin-pgdata:
+  fillin-dp-keys:
+  fillin-uploads:
+  fillin-artifacts:
+  fillin-nuget:
+  fillin-dotnet-home:

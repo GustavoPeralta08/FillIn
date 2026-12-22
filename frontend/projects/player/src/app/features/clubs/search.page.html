@@ -1,0 +1,200 @@
+<div class="search-page">
+  <header class="search-intro">
+    <h1>Reservá una cancha</h1>
+    <p class="search-lead">Turnos libres en clubes de Córdoba.</p>
+  </header>
+
+  <section class="search-filters" aria-label="Filtros de búsqueda">
+    <!-- Sport -->
+    <div class="toggle" role="radiogroup" aria-label="Deporte" [class.second]="filters().sport === 'football'">
+      <span class="thumb" aria-hidden="true"></span>
+      <label class="toggle-option">
+        <input
+          class="visually-hidden"
+          type="radio"
+          name="sport"
+          value="padel"
+          [checked]="filters().sport === 'padel'"
+          (change)="setSport('padel')"
+        />
+        <span>Pádel</span>
+      </label>
+      <label class="toggle-option">
+        <input
+          class="visually-hidden"
+          type="radio"
+          name="sport"
+          value="football"
+          [checked]="filters().sport === 'football'"
+          (change)="setSport('football')"
+        />
+        <span>Fútbol</span>
+      </label>
+    </div>
+
+    <!-- Day -->
+    <fieldset class="days-field">
+      <legend class="filter-label">Día</legend>
+      <div class="days" role="radiogroup" aria-label="Día">
+        @for (day of days; track day.date) {
+          <label class="day" [class.is-selected]="filters().date === day.date">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="day"
+              [value]="day.date"
+              [checked]="filters().date === day.date"
+              (change)="update({ date: day.date })"
+            />
+            <span class="day-weekday">{{ day.label ?? day.weekday }}</span>
+            <span class="day-number">{{ day.day }}</span>
+            <span class="day-month">{{ day.month }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Time of day -->
+    <fieldset class="windows-field">
+      <legend class="filter-label">Horario</legend>
+      <div class="filter-chips">
+        @for (window of windows; track window.value) {
+          <label class="filter-chip" [class.is-selected]="filters().window === window.value">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="window"
+              [value]="window.value"
+              [checked]="filters().window === window.value"
+              (change)="update({ window: window.value })"
+            />
+            <span>{{ window.label }}</span>
+            @if (window.hint) {
+              <span class="filter-chip-hint">{{ window.hint }}</span>
+            }
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Club -->
+    <div class="field club-field">
+      <label class="filter-label" for="club">Club</label>
+      <div class="control select">
+        <fi-icon name="building" size="sm" class="prefix-icon" />
+        <select id="club" [value]="filters().clubId ?? ''" (change)="setClub($any($event.target).value)">
+          <option value="">Todos los clubes</option>
+          @for (club of directory.hasValue() ? directory.value() : []; track club.id) {
+            <option [value]="club.id" [selected]="club.id === filters().clubId">{{ club.name }} · {{ club.area }}</option>
+          }
+        </select>
+        <fi-icon name="chevron-down" size="sm" class="suffix-icon" />
+      </div>
+    </div>
+  </section>
+
+  <section class="results" aria-labelledby="results-title" [attr.aria-busy]="results.isLoading()">
+    <div class="results-head">
+      <h2 id="results-title">{{ dayTitle() }}</h2>
+      <p class="summary" aria-live="polite">{{ summary() }}</p>
+    </div>
+
+    @if (results.isLoading()) {
+      <div class="list" aria-hidden="true">
+        @for (i of skeletons; track i) {
+          <div class="card skeleton">
+            <span class="bone bone-title"></span>
+            <span class="bone bone-line"></span>
+            <div class="slots">
+              <span class="bone bone-slot"></span>
+              <span class="bone bone-slot"></span>
+              <span class="bone bone-slot"></span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (errorMessage(); as message) {
+      <div class="state boxed" role="alert">
+        <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+        <p class="state-title">No pudimos buscar los turnos</p>
+        <p class="state-body">{{ message }}</p>
+        <button type="button" class="btn btn-secondary" (click)="results.reload()">
+          <fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span>
+        </button>
+      </div>
+    } @else if (groups().length === 0) {
+      <div class="state boxed">
+        <span class="state-icon" aria-hidden="true"><fi-icon name="calendar-x" /></span>
+        <p class="state-title">No hay turnos libres</p>
+        <p class="state-body">
+          @if (selectedClubName(); as club) {
+            {{ club }} no tiene turnos libres de {{ sportLabel(filters().sport).toLowerCase() }} con estos filtros.
+          } @else {
+            Probá con otro horario u otro día.
+          }
+        </p>
+        <div class="state-actions">
+          @if (filters().window !== 'todo') {
+            <button type="button" class="btn btn-secondary" (click)="update({ window: 'todo' })">
+              <span>Ver cualquier horario</span>
+            </button>
+          }
+          @if (filters().clubId) {
+            <button type="button" class="btn btn-secondary" (click)="update({ clubId: null })">
+              <span>Ver todos los clubes</span>
+            </button>
+          }
+          @if (nextDay()) {
+            <button type="button" class="btn btn-ghost" (click)="showNextDay()">
+              <span>Ver el día siguiente</span><fi-icon name="chevron-right" size="sm" />
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <ul class="list stagger" role="list">
+        @for (group of groups(); track group.club.id) {
+          <li class="card">
+            <div class="club">
+              <h3 class="club-name">{{ group.club.name }}</h3>
+              <p class="club-area"><fi-icon name="map-pin" size="sm" />{{ group.club.area }}</p>
+            </div>
+            @for (result of group.courts; track result.court.id) {
+              <div class="court">
+                <div class="court-head">
+                  @if (result.court.images[0]; as cover) {
+                    <img class="thumb" [src]="cover | fiMedia" alt="" loading="lazy" width="72" height="52" />
+                  } @else {
+                    <span class="thumb thumb-empty" aria-hidden="true"><fi-icon name="court" size="sm" /></span>
+                  }
+                  <p class="court-name">
+                    <span>{{ result.court.name }}</span>
+                    <span class="court-meta">
+                      {{ sportLabel(result.court.sport, result.court.format) }} ·
+                      {{ result.court.indoor ? 'Techada' : 'Al aire libre' }}
+                    </span>
+                  </p>
+                </div>
+                <ul class="slots" role="list">
+                  @for (slot of result.slots; track slot.startsAt) {
+                    <li>
+                      <a
+                        class="slot"
+                        routerLink="/reservar/turno"
+                        [queryParams]="slotParams(result, slot)"
+                        [attr.aria-label]="slotLabel(result, slot)"
+                      >
+                        <span class="slot-time">{{ formatTime(slot.startsAt) }}</span>
+                        <span class="slot-price">{{ formatArs(slot.price) }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

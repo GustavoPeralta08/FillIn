@@ -1,0 +1,76 @@
+<fi-auth-frame>
+  <div class="stack stagger">
+    <header class="intro">
+      <h1>Ingresá a FillIn</h1>
+      <p>Tus reservas y partidos te esperan.</p>
+    </header>
+
+    <fi-social-buttons (signedIn)="postSignIn(volver())" />
+
+    <p class="divider">o con tu email o celular</p>
+
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label class="field-label" for="identifier">Email o celular</label>
+        <div class="control" [class.is-invalid]="errorFor('identifier')">
+          <input
+            id="identifier"
+            formControlName="identifier"
+            autocomplete="username"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="ana@gmail.com o 351 123 4567"
+            [attr.aria-invalid]="!!errorFor('identifier')"
+            [attr.aria-describedby]="errorFor('identifier') ? 'identifier-error' : null"
+            (input)="formError.set(null)"
+          />
+        </div>
+        @if (errorFor('identifier'); as message) {
+          <p class="field-error" id="identifier-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label class="field-label" for="password">Contraseña</label>
+          <a class="forgot" routerLink="/olvide-mi-contrasena" [queryParams]="forgotParams()">¿Olvidaste tu contraseña?</a>
+        </div>
+        <div class="control" [class.is-invalid]="errorFor('password')">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [attr.aria-invalid]="!!errorFor('password')"
+            [attr.aria-describedby]="errorFor('password') ? 'password-error' : null"
+            (input)="formError.set(null)"
+          />
+          <button
+            type="button"
+            class="control-button"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-pressed]="showPassword()"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <fi-icon [name]="showPassword() ? 'eye-off' : 'eye'" size="sm" />
+          </button>
+        </div>
+        @if (errorFor('password'); as message) {
+          <p class="field-error" id="password-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+
+      <div aria-live="polite">
+        @if (formError(); as message) {
+          <p class="alert alert-danger" id="form-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [class.is-loading]="submitting()" [attr.aria-busy]="submitting()">
+        <span>Ingresar</span>
+      </button>
+    </form>
+
+    <p class="switch">¿Primera vez en FillIn? <a class="link" routerLink="/registro">Creá tu cuenta</a></p>
+  </div>
+</fi-auth-frame>

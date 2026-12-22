@@ -1,0 +1,97 @@
+<div class="page">
+  <header class="head">
+    <h1>Mis turnos</h1>
+    <p class="lead">Tus reservas y partidos, con el estado de cada pago.</p>
+  </header>
+
+  <div class="toggle" role="radiogroup" aria-label="Qué turnos ver" [class.second]="when() === 'past'">
+    <span class="thumb" aria-hidden="true"></span>
+    <label class="toggle-option">
+      <input class="visually-hidden" type="radio" name="when" value="upcoming" [checked]="when() === 'upcoming'" (change)="setWhen('upcoming')" />
+      <span>Próximos</span>
+    </label>
+    <label class="toggle-option">
+      <input class="visually-hidden" type="radio" name="when" value="past" [checked]="when() === 'past'" (change)="setWhen('past')" />
+      <span>Pasados</span>
+    </label>
+  </div>
+
+  @if (owed() > 0) {
+    <p class="owed" role="status">
+      <fi-icon name="wallet" size="sm" />
+      <span>Tenés <strong>{{ formatArs(owed()) }}</strong> pendientes de pago.</span>
+    </p>
+  }
+
+  @if (list.isLoading() && !list.hasValue()) {
+    <ul class="list" aria-hidden="true">
+      @for (s of skeletons; track s) {
+        <li class="item skeleton"><span class="bone date-bone"></span><span class="lines"><span class="bone w60"></span><span class="bone w80"></span><span class="bone w40"></span></span></li>
+      }
+    </ul>
+  } @else if (errorMessage(); as message) {
+    <div class="state boxed" role="alert">
+      <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+      <p class="state-title">No pudimos cargar tus turnos</p>
+      <p class="state-body">{{ message }}</p>
+      <button type="button" class="btn btn-secondary" (click)="list.reload()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="state boxed">
+      <span class="state-icon" aria-hidden="true"><fi-icon [name]="when() === 'past' ? 'clock' : 'calendar'" /></span>
+      <p class="state-title">{{ when() === 'past' ? 'Todavía no jugaste ningún turno' : 'No tenés turnos próximos' }}</p>
+      <p class="state-body">Reservá una cancha o sumate a un partido que busca jugadores.</p>
+      <div class="state-actions">
+        <a class="btn btn-primary" routerLink="/reservar"><span>Reservar cancha</span></a>
+        <a class="btn btn-secondary" routerLink="/partidos"><span>Ver partidos</span></a>
+      </div>
+    </div>
+  } @else {
+    <ul class="list stagger" role="list" [class.is-refreshing]="list.isLoading()">
+      @for (item of items(); track item.id) {
+        @let paid = chip(item);
+        <li>
+          <a class="item" [class.past]="when() === 'past'" [routerLink]="link(item)" [queryParams]="linkParams(item)">
+            <span class="date" aria-hidden="true">
+              <span class="weekday">{{ day(item).weekday }}</span>
+              <strong>{{ day(item).day }}</strong>
+              <span class="month">{{ day(item).month }}</span>
+            </span>
+            <span class="body">
+              <span class="top">
+                <span class="club">{{ item.club.name }}</span>
+                <span class="status">{{ statusLabel(item) }}</span>
+              </span>
+              <span class="meta">
+                {{ formatTimeRange(item.startsAt, item.endsAt) }} · {{ sportLabel(item.court.sport, item.court.format) }} · {{ item.court.name }}
+              </span>
+              <span class="tags">
+                @if (item.isOpenMatch) {
+                  <span class="tag">Partido abierto</span>
+                }
+                @if (item.isOrganizer) {
+                  <span class="tag">Organizás</span>
+                }
+              </span>
+              <span class="bottom">
+                <span class="chip" [class]="paid.tone">
+                  @if (paid.tone === 'paid') {
+                    <fi-icon name="check" size="sm" />
+                  } @else if (paid.tone === 'urgent') {
+                    <fi-icon name="timer" size="sm" />
+                  }
+                  {{ paid.label }}
+                </span>
+                <span class="amount">{{ amountLabel(item) }}</span>
+              </span>
+            </span>
+            <fi-icon class="chevron" name="chevron-right" aria-hidden="true" />
+          </a>
+        </li>
+      }
+    </ul>
+    @if (items().length >= 50) {
+      <p class="footnote">Mostramos los últimos 50.</p>
+    }
+  }
+</div>

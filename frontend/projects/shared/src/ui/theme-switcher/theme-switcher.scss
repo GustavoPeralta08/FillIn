@@ -1,0 +1,65 @@
+:host {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+}
+
+:host(.with-labels) {
+  display: grid;
+
+  .option {
+    gap: 4px;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
+  }
+}
+
+// The selected pill slides between options instead of jumping.
+.thumb {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--selected, 0) * 100%));
+  transition: transform var(--duration-base) var(--ease-spring);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &[aria-checked='true'] {
+    color: var(--color-text);
+  }
+
+  &:active fi-icon {
+    transform: scale(0.9);
+  }
+
+  fi-icon {
+    transition: transform var(--duration-instant) var(--ease-out);
+  }
+}

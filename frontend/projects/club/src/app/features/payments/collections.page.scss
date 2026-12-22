@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1080px;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-1);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+
+  p {
+    color: var(--color-text-muted);
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+  font-weight: var(--weight-semibold);
+  animation: fi-fade-in-up var(--duration-base) var(--ease-out);
+
+  p {
+    flex: 1;
+  }
+
+  &.is-error {
+    background: var(--color-danger-soft);
+    color: var(--color-on-danger-soft);
+  }
+
+  .icon-button {
+    color: inherit;
+  }
+}
+
+// ---- Can the club take payments? The first thing on the page.
+
+.ready {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+  transition:
+    background-color var(--duration-slow) var(--ease-out),
+    border-color var(--duration-slow) var(--ease-out);
+
+  &.is-ready {
+    border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+    background: var(--color-success-soft);
+    color: var(--color-on-success-soft);
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.ready-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.ready-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.checklist {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  strong {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .detail {
+    font-size: var(--text-sm);
+  }
+
+  // A button that reads as a link, inline in the sentence.
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  background: var(--color-surface);
+
+  .done & {
+    border: 0;
+    background: var(--color-success);
+    color: var(--color-on-primary);
+    animation: check-in var(--duration-slow) var(--ease-spring);
+  }
+}
+
+@keyframes check-in {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--space-5);
+}
+
+@media (max-width: 599px) {
+  .ready {
+    flex-direction: column;
+    padding: var(--space-5);
+  }
+}

@@ -1,0 +1,52 @@
+<section class="card mp" [class.is-connected]="connected()" aria-labelledby="mp-title">
+  <header class="mp-head">
+    <span class="mp-icon" aria-hidden="true"><fi-icon name="wallet" /></span>
+    <div>
+      <h2 id="mp-title">Cuenta de Mercado Pago</h2>
+      <p class="mp-state" [class.ok]="connected()">
+        <span class="dot" aria-hidden="true"></span>{{ connected() ? 'Conectada' : 'Sin conectar' }}
+      </p>
+    </div>
+  </header>
+
+  @if (connected()) {
+    <dl class="mp-facts">
+      @if (since(); as s) {
+        <div><dt>Conectada el</dt><dd>{{ s }}</dd></div>
+      }
+      @if (connection()?.mpUserId; as id) {
+        <div><dt>N° de cuenta</dt><dd class="tabular">{{ id }}</dd></div>
+      }
+      @if (fee(); as f) {
+        <div><dt>Comisión de FillIn</dt><dd>{{ f }} de cada pago online</dd></div>
+      }
+    </dl>
+    @if (connection()?.liveMode === false) {
+      <p class="mp-note warn" role="note">
+        <fi-icon name="alert" size="sm" />Es una cuenta de prueba de Mercado Pago: sirve para probar, pero no recibe dinero real.
+      </p>
+    }
+    <p class="mp-note"><fi-icon name="shield-check" size="sm" />Cada pago va directo a esta cuenta. FillIn nunca ve ni guarda datos de tarjetas.</p>
+    <button type="button" class="btn btn-secondary" [disabled]="redirecting()" (click)="connect()">
+      <fi-icon [name]="redirecting() ? 'hourglass' : 'rotate-cw'" size="sm" />
+      <span>{{ redirecting() ? 'Te llevamos a Mercado Pago…' : 'Conectar otra cuenta' }}</span>
+    </button>
+  } @else {
+    <ul class="mp-points">
+      <li><fi-icon name="check" size="sm" />Lo que pagan los jugadores va directo a tu cuenta de Mercado Pago.</li>
+      @if (fee(); as f) {
+        <li><fi-icon name="check" size="sm" />FillIn se queda con el {{ f }} de cada pago online. Las reservas manuales no tienen comisión.</li>
+      }
+      <li><fi-icon name="check" size="sm" />FillIn nunca ve ni guarda datos de tarjetas: el cobro lo hace Mercado Pago.</li>
+    </ul>
+    <button type="button" class="btn btn-primary mp-cta" [disabled]="redirecting()" [attr.aria-busy]="redirecting()" (click)="connect()">
+      <fi-icon [name]="redirecting() ? 'hourglass' : 'external-link'" size="sm" />
+      <span>{{ redirecting() ? 'Te llevamos a Mercado Pago…' : 'Conectar Mercado Pago' }}</span>
+    </button>
+    <p class="mp-hint">Vas a entrar a tu cuenta de Mercado Pago y autorizar a FillIn. Después volvés a esta pantalla.</p>
+  }
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+</section>

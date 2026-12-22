@@ -1,0 +1,57 @@
+// Shared by the steps of the club sign-up.
+
+:host {
+  display: block;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.step-head {
+  display: grid;
+  gap: var(--space-1);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+
+  p {
+    color: var(--color-text-muted);
+  }
+}
+
+fieldset {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.btn-wide {
+  min-width: min(100%, 240px);
+}
+
+@media (max-width: 479px) {
+  .actions .btn {
+    flex: 1 1 100%;
+  }
+}

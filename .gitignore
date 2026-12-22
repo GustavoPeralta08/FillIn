@@ -1,0 +1,52 @@
+# ---- Secrets and local configuration (never commit) ----
+.env
+.env.*
+!.env.example
+**/docker/usersecrets/*
+!**/docker/usersecrets/.gitkeep
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+appsettings.Secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+# ASP.NET Core Data Protection key ring
+**/keys/
+# Uploaded photos (court and profile)
+**/uploads/
+# Dev emails (contain verification codes and reset links)
+**/outbox/
+
+# ---- .NET ----
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+
+# ---- Node / Angular ----
+node_modules/
+dist/
+.angular/
+coverage/
+out-tsc/
+
+# ---- Capacitor native builds (when added) ----
+android/app/build/
+ios/App/Pods/
+
+# ---- Tooling ----
+# Third-party agent skills: reinstall from skills-lock.json
+.agents/
+.playwright-cli/
+.idea/
+*.log
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini

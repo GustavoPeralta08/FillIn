@@ -1,0 +1,94 @@
+<form class="mb" novalidate (submit)="$event.preventDefault(); submit()">
+  <p class="mb-lead">Para reservas por teléfono o en el mostrador. Ocupa la cancha igual que una reserva de la app.</p>
+
+  <div class="field">
+    <label class="field-label" for="mb-court">Cancha</label>
+    <div class="control" [class.is-invalid]="visible()['court']">
+      <select id="mb-court" (change)="courtId.set(value($event))" [attr.aria-invalid]="!!visible()['court']" aria-describedby="mb-court-error">
+        @for (c of courts(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === courtId()">{{ c.name }}</option>
+        }
+      </select>
+      <fi-icon class="mb-caret" name="chevron-down" size="sm" />
+    </div>
+    @if (visible()['court']; as e) {
+      <p class="field-error" id="mb-court-error">{{ e }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="mb-date">Día</label>
+    <div class="control"><input id="mb-date" type="date" [value]="date()" (input)="date.set(value($event))" /></div>
+  </div>
+
+  @if (freeTurns().length) {
+    <fieldset class="mb-turns">
+      <legend class="field-label">Turnos libres</legend>
+      <div class="filter-chips">
+        @for (t of freeTurns(); track t.key) {
+          <button type="button" class="filter-chip" [class.is-selected]="isTurn(t.start, t.end)" [attr.aria-pressed]="isTurn(t.start, t.end)" (click)="useTurn(t.start, t.end, t.price)">
+            {{ clockOf(t.start) }}–{{ clockOf(t.end) }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <div class="mb-period">
+    <div class="field">
+      <label class="field-label" for="mb-from">Desde</label>
+      <div class="control" [class.is-invalid]="visible()['period']"><input id="mb-from" type="time" step="900" [value]="from()" (input)="from.set(value($event))"
+        [attr.aria-invalid]="!!visible()['period']" aria-describedby="mb-period-error" /></div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="mb-to">Hasta</label>
+      <div class="control" [class.is-invalid]="visible()['period']"><input id="mb-to" type="time" step="900" [value]="to()" (input)="to.set(value($event))"
+        [attr.aria-invalid]="!!visible()['period']" aria-describedby="mb-period-error" /></div>
+    </div>
+  </div>
+  @if (visible()['period']; as e) {
+    <p class="field-error" id="mb-period-error">{{ e }}</p>
+  } @else if (clash(); as c) {
+    <p class="mb-clash" role="status"><fi-icon name="alert" size="sm" />{{ c }}</p>
+  }
+
+  <div class="field">
+    <label class="field-label" for="mb-customer">A nombre de</label>
+    <div class="control" [class.is-invalid]="visible()['customer']"><input id="mb-customer" type="text" maxlength="120" autocomplete="off"
+      placeholder="Ej.: Juan Pérez · 351 555-1234" [value]="customer()" (input)="customer.set(value($event))"
+      [attr.aria-invalid]="!!visible()['customer']" aria-describedby="mb-customer-hint mb-customer-error" /></div>
+    <p class="field-hint" id="mb-customer-hint">Sumá el teléfono para avisarle si hay algún cambio.</p>
+    @if (visible()['customer']; as e) {
+      <p class="field-error" id="mb-customer-error">{{ e }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="mb-price">Precio</label>
+    <div class="control" [class.is-invalid]="visible()['price']">
+      <span class="prefix" aria-hidden="true">$</span>
+      <input id="mb-price" type="number" inputmode="numeric" min="0" step="500" [value]="price()" (input)="price.set(value($event))"
+        [attr.aria-invalid]="!!visible()['price']" aria-describedby="mb-price-error" />
+    </div>
+    @if (visible()['price']; as e) {
+      <p class="field-error" id="mb-price-error">{{ e }}</p>
+    }
+  </div>
+
+  <label class="mb-check">
+    <input type="checkbox" [checked]="collected()" (change)="collected.set(!collected())" />
+    <span><strong>Ya está cobrada</strong> Si te pagaron por adelantado. Si no, la marcás cuando cobres.</span>
+  </label>
+
+  @if (serverError(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+
+  <div class="mb-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()" [attr.aria-busy]="saving()">
+      <fi-icon [name]="saving() ? 'hourglass' : 'calendar-check'" size="sm" />
+      <span>{{ saving() ? 'Reservando…' : 'Reservar' }}</span>
+    </button>
+  </div>
+</form>

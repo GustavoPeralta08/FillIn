@@ -1,0 +1,256 @@
+<div class="flow">
+  <header class="flow-bar">
+    <a class="icon-button" routerLink="/reservar" aria-label="Volver a buscar turnos"><fi-icon name="arrow-left" /></a>
+    <span>
+      @if (view() === 'expired') {
+        Reserva vencida
+      } @else if (confirmed()) {
+        Reserva confirmada
+      } @else {
+        Pagar la reserva
+      }
+    </span>
+  </header>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  <main id="contenido" class="flow-content" tabindex="-1">
+    @switch (view()) {
+      @case ('loading') {
+        <div class="blocks" aria-busy="true" aria-label="Cargando la reserva">
+          <div class="card skeleton"><span class="bone w40"></span><span class="bone w70 tall"></span><span class="bone w50"></span></div>
+          <div class="card skeleton"><span class="bone w60"></span><span class="bone w90"></span><span class="bone w80"></span></div>
+        </div>
+      }
+
+      @case ('error') {
+        <div class="state" role="alert">
+          <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+          <h1 class="state-title">No pudimos cargar tu reserva</h1>
+          <p class="state-body">Revisá tu conexión. El turno sigue guardado mientras no venza el tiempo.</p>
+          <button type="button" class="btn btn-secondary" (click)="retry()">
+            <fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span>
+          </button>
+        </div>
+      }
+
+      @case ('not_found') {
+        <div class="state">
+          <span class="state-icon" aria-hidden="true"><fi-icon name="calendar-x" /></span>
+          <h1 class="state-title">No encontramos esta reserva</h1>
+          <p class="state-body">Puede que el link esté incompleto o que la reserva sea de otra cuenta.</p>
+          <a class="btn btn-primary" routerLink="/reservar"><span>Buscar turnos</span></a>
+        </div>
+      }
+
+      @case ('expired') {
+        <div class="state">
+          <span class="state-icon warning" aria-hidden="true"><fi-icon name="timer" size="lg" /></span>
+          <h1 class="state-title">Se terminó el tiempo para pagar</h1>
+          <p class="state-body">Liberamos el turno para que lo pueda reservar otra persona. No se te cobró nada.</p>
+          <div class="state-actions column">
+            <a class="btn btn-primary btn-block" routerLink="/reservar" [queryParams]="searchParams()"><span>Buscar otro horario</span></a>
+          </div>
+        </div>
+      }
+
+      @case ('active') {
+        @if (data(); as d) {
+          <h1 class="visually-hidden">Pago de la reserva en {{ d.club.name }}</h1>
+          <div class="blocks stagger">
+            @if (confirmed()) {
+              <section class="banner success" role="status">
+                <span class="banner-icon" aria-hidden="true"><fi-icon name="check" /></span>
+                <div>
+                  <p class="banner-title">¡Reserva confirmada!</p>
+                  <p class="banner-body">
+                    @if (mode() === 'full') {
+                      Mercado Pago aprobó el pago. Te esperamos en la cancha.
+                    } @else if (d.isOrganizer) {
+                      La cancha está asegurada. Ahora falta que paguen los demás.
+                    } @else {
+                      {{ organizer()?.name }} ya aseguró la cancha.
+                    }
+                  </p>
+                </div>
+              </section>
+            } @else if (held() && d.isOrganizer) {
+              <fi-hold-timer [remainingMs]="remainingMs()" [message]="holdMessage()" />
+            }
+
+            @if (paymentFailed()) {
+              <div class="alert alert-danger" role="alert">
+                <span><strong>No se pudo completar el pago.</strong> No te cobramos nada. Podés intentarlo de nuevo con otra tarjeta o medio de pago.</span>
+              </div>
+            }
+
+            @if (confirmingPayment()) {
+              <div class="alert alert-info confirming" role="status">
+                <span class="spinner" aria-hidden="true"></span>
+                <span><strong>Estamos confirmando tu pago con Mercado Pago.</strong> Si ya pagaste, no vuelvas a pagar.</span>
+              </div>
+            }
+
+            <section class="card">
+              <fi-turn-summary [club]="d.club" [court]="d.court" [startsAt]="d.booking.startsAt" [endsAt]="d.booking.endsAt" />
+              <div class="total">
+                <span>Precio de la cancha</span>
+                <strong>{{ formatArs(d.booking.price) }}</strong>
+              </div>
+            </section>
+
+            <!-- How it's paid -->
+            @if (d.isOrganizer && d.canChangePlan) {
+              <section class="card">
+                <fi-plan-picker
+                  [price]="d.booking.price"
+                  [current]="$any(mode())"
+                  [currentPlayers]="d.players"
+                  [minPlayers]="d.minPlayers"
+                  [maxPlayers]="d.maxPlayers"
+                  [disabled]="paying()"
+                  (changed)="changePlan($event)"
+                />
+                <div aria-live="polite">
+                  @if (savingPlan()) {
+                    <p class="saving"><span class="spinner" aria-hidden="true"></span>Guardando…</p>
+                  }
+                  @if (planError(); as error) {
+                    <p class="alert alert-danger">
+                      <fi-icon name="alert" size="sm" />
+                      <span>
+                        {{ error.message }}
+                        @if (error.code === 'alias_required') {
+                          <a class="link" routerLink="/bienvenida" [queryParams]="aliasLink()">Cargar mi alias</a>
+                        }
+                      </span>
+                    </p>
+                  }
+                </div>
+              </section>
+            } @else {
+              <section class="card plan-summary">
+                <span class="plan-icon" aria-hidden="true">
+                  <fi-icon [name]="mode() === 'full' ? 'credit-card' : mode() === 'split' ? 'users' : 'wallet'" />
+                </span>
+                <div>
+                  <p class="plan-title">
+                    @switch (mode()) {
+                      @case ('split') { Pago dividido }
+                      @case ('alias') { Pago por alias }
+                      @default { Pago completo }
+                    }
+                  </p>
+                  <p class="plan-body">
+                    @if (mode() === 'full') {
+                      {{ organizer()?.name }} paga {{ formatArs(d.booking.price) }}.
+                    } @else {
+                      {{ d.players }} jugadores · <strong>{{ formatArs(d.sharePerPerson) }} por persona</strong>
+                    }
+                  </p>
+                </div>
+              </section>
+            }
+
+            @if (!d.isOrganizer && mode() === 'alias' && me(); as mine) {
+              <section class="card">
+                <fi-alias-card
+                  [payeeName]="organizer()?.name ?? 'quien organizó'"
+                  [alias]="d.payeeAlias"
+                  [amount]="mine.amount"
+                  [status]="mine.paymentStatus"
+                  [claiming]="claiming()"
+                  (claim)="claim()"
+                />
+              </section>
+            }
+
+            @if (splitNote(); as note) {
+              <p class="note" [class.done]="note.tone === 'done'">
+                <fi-icon [name]="note.tone === 'done' ? 'check' : 'clock'" size="sm" /><span>{{ note.text }}</span>
+              </p>
+            }
+
+            @if (d.inviteCode) {
+              <section class="card">
+                <fi-invite-card
+                  [code]="d.inviteCode"
+                  [placesLeft]="d.placesLeft"
+                  [clubName]="d.club.name"
+                  [sportLabel]="sportLabel(d.court.sport, d.court.format)"
+                  [startsAt]="d.booking.startsAt"
+                  [amount]="d.sharePerPerson"
+                />
+              </section>
+            }
+
+            @if (mode() !== 'full') {
+              <section class="card">
+                <fi-players-list
+                  [participants]="d.participants"
+                  [placesLeft]="d.placesLeft"
+                  [mode]="mode()"
+                  [canConfirm]="d.isOrganizer && mode() === 'alias'"
+                  [confirming]="confirmingId()"
+                  (confirm)="confirm($event)"
+                />
+              </section>
+            }
+
+            @if (d.myChargeBlockedReason; as reason) {
+              <p class="note"><fi-icon name="clock" size="sm" /><span>{{ reason }}</span></p>
+            }
+
+            <div aria-live="polite">
+              @if (actionError(); as message) {
+                <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+              }
+            </div>
+
+            @if (d.myCharge) {
+              <p class="secure">
+                <fi-icon name="lock" size="sm" />
+                <span>Pagás en Mercado Pago (modo prueba). FillIn no ve ni guarda los datos de tu tarjeta.</span>
+              </p>
+            }
+          </div>
+        }
+      }
+    }
+  </main>
+
+  @if (view() === 'active' && data(); as d) {
+    @if (d.myCharge) {
+      <footer class="flow-actions">
+        <div aria-live="polite">
+          @if (payError(); as message) {
+            <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+          }
+        </div>
+        @if (onlineOff()) {
+          <p class="alert alert-info" role="status" data-testid="online-off">
+            <fi-icon name="alert" size="sm" />Los pagos online todavía no están activos. Probá de nuevo más tarde.
+          </p>
+        }
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          [class.is-loading]="paying()"
+          [attr.aria-busy]="paying()"
+          [disabled]="savingPlan() || onlineOff()"
+          (click)="pay()"
+        >
+          <span>{{ payLabel() }}</span>
+          <fi-icon name="external-link" size="sm" />
+        </button>
+        @if (availability()?.sandbox && !onlineOff()) {
+          <p class="sandbox-note" data-testid="sandbox-note">Modo prueba: usá una tarjeta de prueba, no se cobra dinero real.</p>
+        }
+      </footer>
+    } @else if (confirmed() && mode() === 'full') {
+      <footer class="flow-actions">
+        <a class="btn btn-primary btn-block" routerLink="/mis-turnos"><span>Ver mis turnos</span></a>
+      </footer>
+    }
+  }
+</div>

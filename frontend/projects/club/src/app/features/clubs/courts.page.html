@@ -1,0 +1,59 @@
+@if (store.club(); as club) {
+  <div class="page">
+    <header class="head">
+      <h1>Canchas y horarios</h1>
+      <p>Elegí una cancha para definir sus turnos y precios de cada día, bloquear horarios o cargar sus fotos.</p>
+    </header>
+
+    @if (courts.isLoading() && !courts.hasValue()) {
+      <div class="picker"><span class="bone chip-bone"></span><span class="bone chip-bone"></span></div>
+    } @else if (courts.error()) {
+      <div class="state boxed" role="alert">
+        <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+        <p class="state-title">No pudimos cargar tus canchas</p>
+        <button type="button" class="btn btn-secondary" (click)="courts.reload()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+      </div>
+    } @else if (list().length === 0) {
+      <div class="state boxed">
+        <span class="state-icon" aria-hidden="true"><fi-icon name="court" /></span>
+        <p class="state-title">Todavía no cargaste canchas</p>
+        <a class="btn btn-primary" routerLink="/alta"><span>Cargar canchas</span></a>
+      </div>
+    } @else if (court(); as current) {
+      <div class="picker" role="radiogroup" aria-label="Cancha">
+        @for (c of list(); track c.id) {
+          <label class="court-option" [class.is-selected]="c.id === current.id">
+            <input class="visually-hidden" type="radio" name="court" [value]="c.id" [checked]="c.id === current.id" (change)="pick(c)" />
+            <strong>{{ c.name }}</strong>
+            <span>{{ sportLabel(c.sport, c.format) }} · {{ c.indoor ? 'Techada' : 'Al aire libre' }}</span>
+          </label>
+        }
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Qué editar">
+        <button type="button" role="tab" id="tab-horarios" aria-controls="panel" [attr.aria-selected]="view() === 'horarios'" (click)="go(current, 'horarios')">
+          <fi-icon name="clock" size="sm" /><span>Turnos y precios</span>
+        </button>
+        <button type="button" role="tab" id="tab-bloqueos" aria-controls="panel" [attr.aria-selected]="view() === 'bloqueos'" (click)="go(current, 'bloqueos')">
+          <fi-icon name="lock" size="sm" /><span>Bloqueos</span>
+        </button>
+        <button type="button" role="tab" id="tab-fotos" aria-controls="panel" [attr.aria-selected]="view() === 'fotos'" (click)="go(current, 'fotos')">
+          <fi-icon name="image" size="sm" /><span>Fotos</span>
+          @if (current.images.length > 0) {
+            <span class="tab-count">{{ current.images.length }}</span>
+          }
+        </button>
+      </div>
+
+      <div id="panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + view()">
+        @if (view() === 'horarios') {
+          <fi-schedule-editor [club]="club" [court]="current" [courts]="list()" />
+        } @else if (view() === 'bloqueos') {
+          <fi-blocks-panel [club]="club" [court]="current" [courts]="list()" />
+        } @else {
+          <fi-court-photos [club]="club" [court]="current" (changed)="courts.reload()" />
+        }
+      </div>
+    }
+  </div>
+}

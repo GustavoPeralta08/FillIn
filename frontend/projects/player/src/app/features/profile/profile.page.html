@@ -1,0 +1,217 @@
+<div class="page">
+  @if (profile(); as p) {
+    <header class="hero">
+      <fi-avatar-editor [profile]="p" />
+      <div class="hero-text">
+        <h1>{{ p.name }}</h1>
+        <p class="hero-meta">
+          @if (category(); as c) {
+            <span class="cat"><fi-icon name="trophy" size="sm" />{{ c.name }}</span>
+          } @else {
+            <span class="cat none">Sin categoría</span>
+          }
+        </p>
+      </div>
+    </header>
+
+    <!-- Data -->
+    <section class="card" aria-labelledby="data-title">
+      <h2 id="data-title">Tus datos</h2>
+
+      <div class="row-block">
+        <div class="row">
+          <div class="row-text">
+            <span class="row-label">Nombre</span>
+            @if (!editingName()) {
+              <span class="row-value">{{ p.name }}</span>
+            }
+          </div>
+          @if (!editingName()) {
+            <button type="button" class="btn btn-ghost row-action" aria-label="Cambiar nombre" (click)="editName()">
+              @if (saved() === 'name') {
+                <span class="saved"><fi-icon name="check" size="sm" />Guardado</span>
+              } @else {
+                <fi-icon name="pencil" size="sm" /><span>Editar</span>
+              }
+            </button>
+          }
+        </div>
+        @if (editingName()) {
+          <form class="editor" (submit)="$event.preventDefault(); saveName()" novalidate>
+            <label class="visually-hidden" for="name">Nombre</label>
+            <input
+              #nameField
+              id="name"
+              class="control"
+              autocomplete="name"
+              maxlength="120"
+              [value]="nameDraft()"
+              [attr.aria-invalid]="!!nameError()"
+              [attr.aria-describedby]="nameError() ? 'name-error' : null"
+              (input)="nameDraft.set(nameField.value); nameError.set(null)"
+              (keydown.escape)="editingName.set(false)"
+            />
+            @if (nameError(); as message) {
+              <p class="field-error" id="name-error" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+            }
+            <div class="actions">
+              <button type="button" class="btn btn-ghost" (click)="editingName.set(false)"><span>Cancelar</span></button>
+              <button type="submit" class="btn btn-primary" [class.is-loading]="savingName()" [attr.aria-busy]="savingName()"><span>Guardar</span></button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <fi-contact-row channel="email" [value]="p.email" [verified]="p.emailVerified" (changed)="contactChanged($event)" />
+      <fi-contact-row channel="phone" [value]="p.phone" [verified]="p.phoneVerified" (changed)="contactChanged($event)" />
+    </section>
+
+    <!-- Category -->
+    <section class="card" aria-labelledby="cat-title">
+      <div class="card-head">
+        <h2 id="cat-title">Categoría de pádel</h2>
+        <span class="saved-slot" aria-live="polite">
+          @if (saved() === 'category') {
+            <span class="saved"><fi-icon name="check" size="sm" />Guardada</span>
+          }
+        </span>
+      </div>
+      <p class="card-body">Se usa para los partidos abiertos: te mostramos y sumamos a los de tu nivel.</p>
+      <div class="cats" role="radiogroup" aria-labelledby="cat-title">
+        @for (c of categories; track c.value) {
+          <label class="cat-option" [class.is-selected]="p.padelCategory === c.value" [class.is-saving]="savingCategory() === c.value">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="category"
+              [value]="c.value"
+              [checked]="p.padelCategory === c.value"
+              [disabled]="savingCategory() !== null"
+              (change)="pickCategory(c.value)"
+            />
+            <strong>{{ c.short }}</strong>
+            <span>{{ c.name }}</span>
+          </label>
+        }
+      </div>
+      @if (category(); as c) {
+        <p class="cat-desc">{{ c.description }}</p>
+      } @else {
+        <p class="alert alert-info"><fi-icon name="trophy" size="sm" />Sin categoría no podés crear ni sumarte a partidos abiertos.</p>
+      }
+      @if (categoryError(); as message) {
+        <p class="field-error" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </section>
+
+    <!-- Alias -->
+    <section class="card" aria-labelledby="alias-title">
+      <h2 id="alias-title">Cobros</h2>
+      <div class="row-block">
+        <div class="row">
+          <div class="row-text">
+            <span class="row-label">Alias o CBU/CVU</span>
+            @if (!editingAlias()) {
+              @if (p.paymentAlias) {
+                <span class="row-value mono">{{ p.paymentAlias }}</span>
+              } @else {
+                <span class="row-value muted">Sin alias</span>
+              }
+            }
+          </div>
+          @if (!editingAlias()) {
+            <button type="button" class="btn btn-ghost row-action" [attr.aria-label]="p.paymentAlias ? 'Cambiar alias' : 'Agregar alias'" (click)="editAlias()">
+              @if (saved() === 'alias') {
+                <span class="saved"><fi-icon name="check" size="sm" />Guardado</span>
+              } @else {
+                <fi-icon name="pencil" size="sm" /><span>{{ p.paymentAlias ? 'Cambiar' : 'Agregar' }}</span>
+              }
+            </button>
+          }
+        </div>
+        @if (editingAlias()) {
+          <form class="editor" (submit)="$event.preventDefault(); saveAlias()" novalidate>
+            <label class="visually-hidden" for="alias">Alias o CBU/CVU</label>
+            <input
+              #aliasField
+              id="alias"
+              class="control mono"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="22"
+              placeholder="tu.alias.mp"
+              [value]="aliasDraft()"
+              [attr.aria-invalid]="!!aliasError()"
+              [attr.aria-describedby]="aliasError() ? 'alias-error' : 'alias-hint'"
+              (input)="aliasDraft.set(aliasField.value); aliasError.set(null)"
+              (keydown.escape)="editingAlias.set(false)"
+            />
+            @if (aliasError(); as message) {
+              <p class="field-error" id="alias-error" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+            } @else {
+              <p class="field-hint" id="alias-hint">Lo ven los jugadores de tus partidos por alias, para transferirte su parte.</p>
+            }
+            <div class="actions">
+              @if (p.paymentAlias) {
+                <button type="button" class="btn btn-ghost danger" (click)="saveAlias(true)"><span>Quitar alias</span></button>
+              }
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost" (click)="editingAlias.set(false)"><span>Cancelar</span></button>
+              <button type="submit" class="btn btn-primary" [class.is-loading]="savingAlias()" [attr.aria-busy]="savingAlias()"><span>Guardar</span></button>
+            </div>
+          </form>
+        } @else {
+          <p class="card-body">Para cobrar los partidos que organizás por alias.</p>
+        }
+      </div>
+    </section>
+
+    <!-- Notifications -->
+    <section class="card" aria-labelledby="push-title">
+      <div class="row">
+        <div class="row-text">
+          <h2 id="push-title">Notificaciones push</h2>
+          <p class="card-body" id="push-desc">{{ pushText() }}</p>
+        </div>
+        @if (pushToggleable()) {
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            aria-labelledby="push-title"
+            aria-describedby="push-desc"
+            [attr.aria-checked]="push.state() === 'on'"
+            [class.on]="push.state() === 'on'"
+            [class.busy]="push.busy()"
+            (click)="togglePush()"
+          >
+            <span class="knob" aria-hidden="true"></span>
+          </button>
+        } @else {
+          <fi-icon class="push-off" [name]="push.state() === 'checking' ? 'bell' : 'bell-off'" aria-hidden="true" />
+        }
+      </div>
+      <a class="link-row" routerLink="/notificaciones">
+        <fi-icon name="bell" size="sm" /><span>Ver mis notificaciones</span><fi-icon name="chevron-right" size="sm" />
+      </a>
+    </section>
+
+    <button type="button" class="btn btn-secondary btn-block sign-out" [class.is-loading]="signingOut()" (click)="signOut()">
+      <fi-icon name="log-out" size="sm" /><span>Cerrar sesión</span>
+    </button>
+  } @else if (loadError()) {
+    <div class="state boxed" role="alert">
+      <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+      <p class="state-title">No pudimos cargar tu perfil</p>
+      <button type="button" class="btn btn-secondary" (click)="retry()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+    </div>
+    <button type="button" class="btn btn-secondary btn-block sign-out" [class.is-loading]="signingOut()" (click)="signOut()">
+      <fi-icon name="log-out" size="sm" /><span>Cerrar sesión</span>
+    </button>
+  } @else {
+    <div class="card" aria-busy="true" aria-label="Cargando tu perfil">
+      <span class="bone" style="width: 40%"></span><span class="bone" style="width: 70%"></span>
+    </div>
+  }
+</div>

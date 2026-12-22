@@ -1,0 +1,100 @@
+<aside
+  #sidebar
+  id="menu-lateral"
+  class="sidebar"
+  [class.is-open]="menuOpen()"
+  aria-label="Menú del club"
+>
+  <div class="sidebar-head">
+    <a routerLink="/" class="brand-link" aria-label="FillIn Club, resumen"><fi-brand suffix="Club" /></a>
+    <button type="button" class="icon-button close" aria-label="Cerrar menú" (click)="closeMenu(true)">
+      <fi-icon name="x" />
+    </button>
+  </div>
+
+  <nav aria-label="Principal">
+    <ul class="nav-list">
+      @for (item of nav; track item.path) {
+        <li>
+          <a
+            class="nav-item"
+            [routerLink]="item.path"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            ariaCurrentWhenActive="page"
+          >
+            <fi-icon [name]="item.icon" />
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <div class="sidebar-foot">
+    <fi-theme-switcher [showLabels]="true" />
+
+    <a class="account" routerLink="/perfil" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+      <span class="avatar" aria-hidden="true">{{ (auth.user()?.name ?? '?').charAt(0).toUpperCase() }}</span>
+      <span class="account-text">
+        <span class="account-name">{{ auth.user()?.name || 'Tu cuenta' }}</span>
+        <span class="account-hint">Ver perfil</span>
+      </span>
+    </a>
+
+    @if (auth.hasRole('platform_admin')) {
+      <a class="account admin-link" routerLink="/admin">
+        <fi-icon name="shield-check" size="sm" />
+        <span class="account-text"><span class="account-name">Administración</span></span>
+      </a>
+    }
+
+    <button type="button" class="sign-out" (click)="auth.logout()">
+      <fi-icon name="log-out" size="sm" />
+      <span>Cerrar sesión</span>
+    </button>
+  </div>
+</aside>
+
+@if (menuOpen()) {
+  <div class="scrim" aria-hidden="true" (click)="closeMenu()"></div>
+}
+
+<div class="main-column">
+  <header class="top-bar">
+    <button
+      #menuButton
+      type="button"
+      class="icon-button menu"
+      aria-label="Abrir menú"
+      aria-controls="menu-lateral"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="openMenu()"
+    >
+      <fi-icon name="menu" />
+    </button>
+    <p class="page-title">{{ pageTitle() }}</p>
+  </header>
+
+  @if (club.isPending()) {
+    <div class="pending" role="status">
+      <fi-icon name="hourglass" size="sm" />
+      <p>
+        <strong>Tu club está en revisión.</strong>
+        <span>Podés ir cargando horarios y precios; los jugadores lo van a ver cuando lo verifiquemos.</span>
+      </p>
+    </div>
+  } @else if (club.isRejected()) {
+    <div class="pending is-rejected" role="status">
+      <fi-icon name="alert" size="sm" />
+      <p>
+        <strong>Tu club necesita cambios.</strong>
+        <span>{{ club.club()?.rejectionReason }} <a routerLink="/mi-club">Corregir los datos</a></span>
+      </p>
+    </div>
+  }
+
+  <main id="contenido" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

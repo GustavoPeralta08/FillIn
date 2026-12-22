@@ -1,0 +1,113 @@
+:host {
+  display: block;
+}
+
+.cf {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.cf-lead,
+.cf-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.cf-link {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  animation: fi-fade-in-up var(--duration-base) var(--ease-out);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-on-primary-soft);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.cf-copy {
+  display: flex;
+  gap: var(--space-2);
+
+  .control {
+    flex: 1;
+    min-width: 0;
+  }
+
+  input {
+    font-family: ui-monospace, monospace;
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+  }
+
+  .btn {
+    flex-shrink: 0;
+  }
+}
+
+.cf-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-on-primary-soft);
+
+  fi-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.cf-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+
+  em {
+    font-style: normal;
+    font-weight: var(--weight-bold);
+  }
+}
+
+.cf-status {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  p {
+    margin-top: 2px;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+}
+
+.cf-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+  box-shadow: 0 0 0 4px var(--color-success-soft);
+}
+
+.cf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.cf-danger {
+  color: var(--color-danger);
+}

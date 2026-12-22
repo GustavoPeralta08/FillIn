@@ -1,0 +1,71 @@
+// Full-screen step: own top bar, content, and the action pinned to the bottom.
+:host {
+  display: block;
+}
+
+.blocks {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.price {
+  gap: var(--space-1);
+}
+
+.price-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.price-amount {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-note {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.hold-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font-size: var(--text-sm);
+
+  fi-icon {
+    margin-top: 1px;
+  }
+}
+
+.login-note {
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.bone.tall {
+  height: 28px;
+}
+
+.w40 { width: 40%; }
+.w50 { width: 50%; }
+.w70 { width: 70%; }
+.w80 { width: 80%; }
+.w90 { width: 90%; }

@@ -1,0 +1,86 @@
+<form class="card pol" novalidate aria-labelledby="pol-title" (submit)="$event.preventDefault(); save()">
+  <header>
+    <h2 id="pol-title">Seña y cancelaciones</h2>
+    <p class="pol-lead">Se les muestran a los jugadores antes de reservar.</p>
+  </header>
+
+  <fieldset class="pol-group">
+    <legend class="field-label">Seña para confirmar la reserva</legend>
+    <div class="filter-chips" role="radiogroup" aria-label="Seña">
+      @for (p of depositPresets; track p) {
+        <label class="filter-chip" [class.is-selected]="!customDeposit() && deposit() === '' + p">
+          <input class="visually-hidden" type="radio" name="deposit" [checked]="!customDeposit() && deposit() === '' + p" (change)="pickDeposit(p)" />
+          {{ p === 0 ? 'Sin seña' : p === 100 ? 'Total (100%)' : p + '%' }}
+        </label>
+      }
+      <label class="filter-chip" [class.is-selected]="customDeposit()">
+        <input class="visually-hidden" type="radio" name="deposit" [checked]="customDeposit()" (change)="pickDeposit('other')" />
+        Otro
+      </label>
+    </div>
+    @if (customDeposit()) {
+      <div class="pol-custom">
+        <label class="visually-hidden" for="pol-deposit">Porcentaje de seña</label>
+        <div class="control" [class.is-invalid]="errors()['deposit']">
+          <input id="pol-deposit" type="number" inputmode="decimal" min="0" max="100" step="1" [value]="deposit()"
+            (input)="deposit.set(value($event))" [attr.aria-invalid]="!!errors()['deposit']" aria-describedby="pol-deposit-text" />
+          <span class="suffix" aria-hidden="true">%</span>
+        </div>
+      </div>
+    }
+    @if (errors()['deposit']; as e) {
+      <p class="field-error" id="pol-deposit-text">{{ e }}</p>
+    } @else {
+      <p class="pol-explain" id="pol-deposit-text" aria-live="polite">{{ depositText() }}</p>
+    }
+  </fieldset>
+
+  <fieldset class="pol-group">
+    <legend class="field-label">Anticipación para cancelar con devolución</legend>
+    <div class="filter-chips" role="radiogroup" aria-label="Anticipación para cancelar">
+      @for (p of noticePresets; track p) {
+        <label class="filter-chip" [class.is-selected]="!customNotice() && notice() === '' + p">
+          <input class="visually-hidden" type="radio" name="notice" [checked]="!customNotice() && notice() === '' + p" (change)="pickNotice(p)" />
+          {{ p === 0 ? 'Sin mínimo' : p + ' h' }}
+        </label>
+      }
+      <label class="filter-chip" [class.is-selected]="customNotice()">
+        <input class="visually-hidden" type="radio" name="notice" [checked]="customNotice()" (change)="pickNotice('other')" />
+        Otro
+      </label>
+    </div>
+    @if (customNotice()) {
+      <div class="pol-custom">
+        <label class="visually-hidden" for="pol-notice">Horas de anticipación</label>
+        <div class="control" [class.is-invalid]="errors()['notice']">
+          <input id="pol-notice" type="number" inputmode="numeric" min="0" max="720" step="1" [value]="notice()"
+            (input)="notice.set(value($event))" [attr.aria-invalid]="!!errors()['notice']" aria-describedby="pol-notice-text" />
+          <span class="suffix" aria-hidden="true">horas</span>
+        </div>
+      </div>
+    }
+    @if (errors()['notice']; as e) {
+      <p class="field-error" id="pol-notice-text">{{ e }}</p>
+    } @else {
+      <p class="pol-explain" id="pol-notice-text" aria-live="polite">{{ noticeText() }}</p>
+    }
+  </fieldset>
+
+  @if (serverError(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+
+  <div class="pol-actions">
+    @if (saved()) {
+      <p class="pol-saved" role="status"><fi-icon name="check" size="sm" />Guardado</p>
+    } @else if (dirty()) {
+      <p class="pol-dirty">Cambios sin guardar</p>
+    }
+    @if (dirty()) {
+      <button type="button" class="btn btn-ghost" (click)="reset()">Descartar</button>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="!dirty() || saving() || invalid()" [attr.aria-busy]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

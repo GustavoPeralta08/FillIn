@@ -1,0 +1,67 @@
+<div class="page">
+  <header class="bar">
+    <fi-brand suffix="Club" />
+    <div class="bar-actions">
+      <fi-theme-switcher />
+      <button type="button" class="btn btn-ghost sign-out" (click)="auth.logout()">
+        <fi-icon name="log-out" size="sm" /><span>Salir</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido" class="main" tabindex="-1">
+    <ol class="stepper" aria-label="Pasos del registro">
+      @for (s of steps; track s.key; let i = $index) {
+        <li
+          [class.done]="i < current() || step() === 'done'"
+          [class.current]="i === current() && step() !== 'done'"
+          [attr.aria-current]="i === current() ? 'step' : null"
+        >
+          <span class="num" aria-hidden="true">
+            @if (i < current() || step() === 'done') {
+              <fi-icon name="check" size="sm" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="name">{{ s.label }}</span>
+        </li>
+      }
+    </ol>
+
+    <div class="card">
+      @switch (step()) {
+        @case ('loading') {
+          <div class="loading" role="status" aria-label="Cargando"><span class="spinner" aria-hidden="true"></span></div>
+        }
+        @case ('error') {
+          <div class="state" role="alert">
+            <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+            <p class="state-title">No pudimos cargar tu club</p>
+            <p class="state-body">{{ loadError() }}</p>
+            <button type="button" class="btn btn-secondary" (click)="load()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+          </div>
+        }
+        @case ('club') {
+          <fi-club-step class="enter" [club]="club()" (saved)="clubSaved($event)" (cancelled)="step.set('courts')" />
+        }
+        @case ('courts') {
+          <fi-courts-step class="enter" [club]="club()!" (editClub)="step.set('club')" (finished)="finished($event)" />
+        }
+        @case ('done') {
+          <div class="done enter">
+            <header class="done-head">
+              <h1>¡Listo! Ya cargaste tu club</h1>
+              <p>Lo revisamos antes de mostrarlo a los jugadores.</p>
+            </header>
+            <fi-club-status [club]="club()!" [courtCount]="courtCount()" (changed)="clubChanged($event)" />
+            <div class="done-actions">
+              <button type="button" class="btn btn-ghost" (click)="step.set('courts')"><fi-icon name="arrow-left" size="sm" /><span>Volver a las canchas</span></button>
+              <button type="button" class="btn btn-primary" (click)="openPanel()"><span>Ir al panel</span><fi-icon name="chevron-right" size="sm" /></button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </main>
+</div>

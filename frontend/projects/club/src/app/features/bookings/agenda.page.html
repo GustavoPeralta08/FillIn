@@ -1,0 +1,129 @@
+@if (store.club(); as club) {
+  <div class="page">
+    <header class="ag-head">
+      <div class="ag-title">
+        <h1>Agenda</h1>
+        <p class="ag-range" aria-live="polite">{{ rangeLabel() }}</p>
+      </div>
+      <div class="ag-actions">
+        <button type="button" class="btn btn-secondary" (click)="openFeed()">
+          <fi-icon name="link" size="sm" /><span>Sincronizar calendario</span>
+        </button>
+        <button type="button" class="btn btn-primary" [disabled]="!courts().length" (click)="newBooking()">
+          <fi-icon name="plus" size="sm" /><span>Nueva reserva</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="ag-bar">
+      <div class="toggle ag-view" role="radiogroup" aria-label="Vista" [class.second]="view() === 'semana'">
+        <span class="thumb" aria-hidden="true"></span>
+        <label class="toggle-option">
+          <input class="visually-hidden" type="radio" name="vista" value="dia" [checked]="view() === 'dia'" (change)="setView('dia')" />
+          <span>Día</span>
+        </label>
+        <label class="toggle-option">
+          <input class="visually-hidden" type="radio" name="vista" value="semana" [checked]="view() === 'semana'" (change)="setView('semana')" />
+          <span>Semana</span>
+        </label>
+      </div>
+
+      <nav class="ag-nav" aria-label="Fechas">
+        <button type="button" class="icon-button" [attr.aria-label]="view() === 'semana' ? 'Semana anterior' : 'Día anterior'" (click)="step(-1)">
+          <fi-icon name="chevron-left" />
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" [disabled]="date() === today()" (click)="goToday()">Hoy</button>
+        <button type="button" class="icon-button" [attr.aria-label]="view() === 'semana' ? 'Semana siguiente' : 'Día siguiente'" (click)="step(1)">
+          <fi-icon name="chevron-right" />
+        </button>
+        <label class="ag-date">
+          <span class="visually-hidden">Ir a una fecha</span>
+          <fi-icon name="calendar" size="sm" />
+          <input type="date" [value]="date()" (change)="pickDate($any($event.target).value)" />
+        </label>
+      </nav>
+    </div>
+
+    @if (view() === 'semana' && courts().length > 1) {
+      <div class="filter-chips ag-courts" role="radiogroup" aria-label="Cancha">
+        @for (c of courts(); track c.id) {
+          <label class="filter-chip" [class.is-selected]="c.id === court()?.id">
+            <input class="visually-hidden" type="radio" name="ag-court" [value]="c.id" [checked]="c.id === court()?.id" (change)="pickCourt(c.id)" />
+            <span>{{ c.name }}</span>
+          </label>
+        }
+      </div>
+    }
+
+    @if (agenda.error() && !agenda.hasValue()) {
+      <div class="state boxed" role="alert">
+        <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+        <p class="state-title">No pudimos cargar la agenda</p>
+        <button type="button" class="btn btn-secondary" (click)="agenda.reload()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+      </div>
+    } @else if (!agenda.hasValue() || !agenda.value()) {
+      <div class="ag-skeleton" aria-busy="true" aria-label="Cargando la agenda">
+        <span class="bone"></span><span class="bone"></span><span class="bone"></span>
+      </div>
+    } @else if (courts().length === 0) {
+      <div class="state boxed">
+        <span class="state-icon" aria-hidden="true"><fi-icon name="court" /></span>
+        <p class="state-title">Todavía no cargaste canchas</p>
+        <a class="btn btn-primary" routerLink="/alta"><span>Cargar canchas</span></a>
+      </div>
+    } @else {
+      <div class="ag-summary">
+        <ul class="ag-legend" aria-label="Turnos en pantalla">
+          @for (item of legend(); track item.kind) {
+            <li [class]="'is-' + item.kind">
+              <span class="swatch" aria-hidden="true"></span>{{ item.label }} <strong class="tabular">{{ item.count }}</strong>
+            </li>
+          }
+        </ul>
+        <p class="ag-stats">
+          <span><strong class="tabular">{{ Math.round(summary().occupancy * 100) }}%</strong> ocupado</span>
+          <span>Cobrado <strong class="tabular">{{ formatArs(summary().collected) }}</strong></span>
+          @if (summary().toCollect > 0) {
+            <span>A cobrar <strong class="tabular">{{ formatArs(summary().toCollect) }}</strong></span>
+          }
+        </p>
+      </div>
+
+      @if (summary().free + summary().booked + summary().paid + summary().blocked === 0) {
+        <p class="ag-hint">
+          <fi-icon name="clock" size="sm" />
+          No hay turnos cargados para {{ view() === 'semana' ? 'esta semana' : 'este día' }}.
+          <a class="link" routerLink="/canchas">Definí turnos y precios</a>
+        </p>
+      }
+
+      <fi-time-grid
+        [columns]="columns()"
+        [range]="range()"
+        [today]="today()"
+        [now]="now()"
+        [highlight]="highlight()"
+        [scrollKey]="view() + date() + (court()?.id ?? '')"
+        (picked)="pick($event)"
+      />
+    }
+
+    @if (toast(); as t) {
+      <p class="ag-toast" role="status"><fi-icon name="check" size="sm" />{{ t }}</p>
+    }
+  </div>
+
+  <fi-sheet [heading]="panelTitle()" [open]="!!panel()" (closed)="closePanel()">
+    <!-- Tracked by opening: every time the sheet opens, its content starts fresh. -->
+    @for (item of shownList(); track item.seq) {
+      @let p = item.panel;
+      @if (p.kind === 'new') {
+        <fi-manual-booking-form [courts]="courts()" [draft]="p.draft" (saved)="onSaved($event)" (cancelled)="closePanel()" />
+      } @else if (p.kind === 'detail') {
+        <fi-slot-detail [cell]="p.cell" (changed)="onChanged($event)" />
+      } @else {
+        <fi-calendar-feed [club]="club" />
+      }
+    }
+  </fi-sheet>
+}

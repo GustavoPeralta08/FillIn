@@ -1,0 +1,198 @@
+<div class="search-page">
+  <header class="search-intro">
+    <h1>Partidos abiertos</h1>
+    <p class="search-lead">Partidos que buscan jugadores. Sumate y pagá solo tu parte.</p>
+  </header>
+
+  <section class="search-filters" aria-label="Filtros de partidos">
+    <fi-category-required-notice />
+
+    <!-- Day -->
+    <fieldset>
+      <legend class="filter-label">Día</legend>
+      <div class="days" role="radiogroup" aria-label="Día">
+        <label class="day all" [class.is-selected]="filters().date === null">
+          <input
+            class="visually-hidden"
+            type="radio"
+            name="day"
+            value=""
+            [checked]="filters().date === null"
+            (change)="update({ date: null })"
+          />
+          <span class="day-weekday">Próximos</span>
+          <span class="day-number">7</span>
+          <span class="day-month">días</span>
+        </label>
+        @for (day of days; track day.date) {
+          <label class="day" [class.is-selected]="filters().date === day.date">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="day"
+              [value]="day.date"
+              [checked]="filters().date === day.date"
+              (change)="update({ date: day.date })"
+            />
+            <span class="day-weekday">{{ day.label ?? day.weekday }}</span>
+            <span class="day-number">{{ day.day }}</span>
+            <span class="day-month">{{ day.month }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Time of day -->
+    <fieldset>
+      <legend class="filter-label">Horario</legend>
+      <div class="filter-chips">
+        @for (window of windows; track window.value) {
+          <label class="filter-chip" [class.is-selected]="filters().window === window.value">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="window"
+              [value]="window.value"
+              [checked]="filters().window === window.value"
+              (change)="update({ window: window.value })"
+            />
+            <span>{{ window.label }}</span>
+            @if (window.hint) {
+              <span class="filter-chip-hint">{{ window.hint }}</span>
+            }
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Category -->
+    <fieldset>
+      <legend class="filter-label">Categoría de pádel</legend>
+      <div class="filter-chips">
+        <label class="filter-chip" [class.is-selected]="filters().category === null">
+          <input
+            class="visually-hidden"
+            type="radio"
+            name="category"
+            value=""
+            [checked]="filters().category === null"
+            (change)="update({ category: null })"
+          />
+          <span>Todas</span>
+        </label>
+        @for (category of categories; track category.value) {
+          <label class="filter-chip" [class.is-selected]="filters().category === category.value">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="category"
+              [value]="category.value"
+              [checked]="filters().category === category.value"
+              (change)="update({ category: category.value })"
+            />
+            <span>{{ category.name }}</span>
+            @if (isMine(category.value)) {
+              <span class="filter-chip-hint">la tuya</span>
+            }
+          </label>
+        }
+      </div>
+      <p class="filter-note">Los partidos sin categoría aparecen en todas.</p>
+    </fieldset>
+  </section>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="results-head">
+      <h2 id="results-title" class="visually-hidden">Partidos</h2>
+      <p class="summary" aria-live="polite">{{ summary() }}</p>
+    </div>
+
+    @if (results.isLoading() && !results.hasValue()) {
+      <ul class="list" role="list" aria-hidden="true">
+        @for (s of skeletons; track s) {
+          <li class="match skeleton"><span class="bone w30"></span><span class="bone w70"></span><span class="bone w50"></span></li>
+        }
+      </ul>
+    } @else if (errorMessage(); as message) {
+      <div class="state boxed" role="alert">
+        <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+        <p class="state-title">No pudimos cargar los partidos</p>
+        <p class="state-body">{{ message }}</p>
+        <button type="button" class="btn btn-secondary" (click)="results.reload()">
+          <fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span>
+        </button>
+      </div>
+    } @else if (groups().length === 0) {
+      <div class="state boxed">
+        <span class="state-icon" aria-hidden="true"><fi-icon name="users" /></span>
+        <p class="state-title">Ningún partido busca jugadores {{ hasFilters() ? 'con estos filtros' : 'por ahora' }}</p>
+        <p class="state-body">
+          @if (hasFilters()) {
+            Probá con otro día, otro horario o todas las categorías.
+          } @else {
+            Reservá una cancha y armá el tuyo.
+          }
+        </p>
+        <div class="state-actions">
+          @if (hasFilters()) {
+            <button type="button" class="btn btn-secondary" (click)="clearFilters()"><span>Ver todos</span></button>
+          }
+          <a class="btn btn-primary" routerLink="/reservar"><span>Reservar cancha</span></a>
+        </div>
+      </div>
+    } @else {
+      <div class="groups" [class.is-refreshing]="results.isLoading()">
+        @for (group of groups(); track group.date) {
+          <section class="group" [attr.aria-label]="group.title">
+            @if (filters().date === null) {
+              <h3 class="group-title">{{ group.title }}</h3>
+            }
+            <ul class="list stagger" role="list">
+              @for (match of group.matches; track match.id) {
+                <li>
+                  <a class="match" [routerLink]="['/partidos', match.id]" [attr.aria-label]="cardLabel(match)">
+                    <span class="time">
+                      <strong>{{ formatTime(match.startsAt) }}</strong>
+                      <span>{{ formatTime(match.endsAt) }}</span>
+                    </span>
+                    <span class="body">
+                      <span class="top">
+                        <span class="club">{{ match.club.name }}</span>
+                        @if (padelCategoryInfo(match.category); as category) {
+                          <span class="category" [class.mine]="myCategory() === match.category">{{ category.short }}</span>
+                        } @else if (match.court.sport === 'padel') {
+                          <span class="category any">Libre</span>
+                        }
+                      </span>
+                      <span class="meta">
+                        {{ sportLabel(match.court.sport, match.court.format) }} · {{ match.club.area }}
+                        @if (match.paymentMode === 'alias') {
+                          · <span class="mode"><fi-icon name="wallet" size="sm" />alias</span>
+                        }
+                      </span>
+                      <span class="bottom">
+                        <span class="seats">
+                          <span class="dots" aria-hidden="true">
+                            @for (taken of seats(match); track $index) {
+                              <span class="dot" [class.taken]="taken"></span>
+                            }
+                          </span>
+                          <span class="seats-text">
+                            {{ match.totalSlots - match.freeSlots }}/{{ match.totalSlots }} ·
+                            <strong>{{ match.freeSlots === 1 ? 'falta 1' : 'faltan ' + match.freeSlots }}</strong>
+                          </span>
+                        </span>
+                        <span class="cost"><strong>{{ formatArs(match.costPerPerson) }}</strong> c/u</span>
+                      </span>
+                    </span>
+                    <fi-icon class="chevron" name="chevron-right" aria-hidden="true" />
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  </section>
+</div>

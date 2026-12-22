@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>fillin-api-dev</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Files the running API writes (key ring, uploads) must not make `dotnet watch` restart it. -->
+    <Watch Remove="keys\**" />
+    <Watch Remove="uploads\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\FillIn.Modules.Identity\FillIn.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules\FillIn.Modules.Clubs\FillIn.Modules.Clubs.csproj" />
+    <ProjectReference Include="..\Modules\FillIn.Modules.Bookings\FillIn.Modules.Bookings.csproj" />
+    <ProjectReference Include="..\Modules\FillIn.Modules.Payments\FillIn.Modules.Payments.csproj" />
+    <ProjectReference Include="..\Modules\FillIn.Modules.Matches\FillIn.Modules.Matches.csproj" />
+    <ProjectReference Include="..\Modules\FillIn.Modules.Notifications\FillIn.Modules.Notifications.csproj" />
+  </ItemGroup>
+</Project>

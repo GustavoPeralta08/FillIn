@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.sd {
+  display: grid;
+  gap: var(--space-5);
+  animation: fi-fade-in-up var(--duration-base) var(--ease-out);
+}
+
+.sd-kind {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+
+  &.is-booked {
+    background: var(--color-info-soft);
+    color: var(--color-on-info-soft);
+  }
+
+  &.is-paid {
+    background: var(--color-success-soft);
+    color: var(--color-on-success-soft);
+  }
+
+  &.is-blocked,
+  &.is-free {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+  }
+}
+
+.sd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sd-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: var(--space-3);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: var(--weight-medium);
+  }
+}
+
+.sd-money {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sd-money-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  span {
+    color: var(--color-text-muted);
+  }
+}
+
+.sd-bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-success);
+    transition: width var(--duration-slow) var(--ease-out);
+  }
+}
+
+.sd-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+
+  fi-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.btn {
+  justify-self: start;
+}

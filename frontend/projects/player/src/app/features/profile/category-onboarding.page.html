@@ -1,0 +1,119 @@
+<main id="contenido" class="page" tabindex="-1">
+  <header class="top">
+    <fi-brand />
+  </header>
+
+  <form class="content" (submit)="$event.preventDefault(); save()" novalidate>
+    <div class="stagger blocks">
+      <div class="intro">
+        <p class="eyebrow">Tu perfil de jugador</p>
+        <h1>¿En qué categoría jugás?</h1>
+        <p class="lead">Con tu categoría te mostramos partidos abiertos de tu nivel.</p>
+      </div>
+
+      <p class="alert alert-info" id="category-why">
+        <fi-icon name="users" size="sm" />
+        <span><strong>Sin categoría no podés crear ni sumarte a partidos abiertos.</strong> Reservar canchas, sí.</span>
+      </p>
+
+      <fieldset
+        class="categories"
+        [attr.aria-describedby]="categoryError() ? 'category-error category-why' : 'category-help category-why'"
+      >
+        <legend class="visually-hidden">Categoría de pádel</legend>
+        @for (category of categories; track category.value) {
+          <label class="option" [class.is-selected]="selected() === category.value">
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="category"
+              [value]="category.value"
+              [checked]="selected() === category.value"
+              [attr.aria-invalid]="!!categoryError() || null"
+              (change)="select(category.value)"
+            />
+            <span class="badge" aria-hidden="true">{{ category.short }}</span>
+            <span class="text">
+              <span class="name">{{ category.name }}</span>
+              <span class="description">{{ category.description }}</span>
+            </span>
+            <span class="side" aria-hidden="true">
+              <span class="check"><fi-icon name="check" size="sm" /></span>
+              <span class="level">
+                @for (on of levels(category.level); track $index) {
+                  <span class="bar" [class.on]="on"></span>
+                }
+              </span>
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      @if (categoryError(); as message) {
+        <p class="field-error" id="category-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      } @else {
+        <p class="field-hint" id="category-help">¿Dudás entre dos? Elegí la más baja: la podés cambiar cuando quieras.</p>
+      }
+
+      <section class="alias" aria-labelledby="alias-title">
+        <div class="alias-head">
+          <h2 id="alias-title">Alias para cobrar</h2>
+          <span class="tag">Opcional</span>
+        </div>
+        <p class="muted">
+          Si organizás un partido con pago por alias, los demás te transfieren su parte a este alias o CBU/CVU.
+        </p>
+        <div class="field">
+          <label class="field-label" for="alias">Alias o CBU/CVU</label>
+          <div class="control" [class.is-invalid]="aliasError()">
+            <input
+              id="alias"
+              name="alias"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="ana.perez.mp"
+              [value]="alias()"
+              [attr.aria-invalid]="!!aliasError()"
+              [attr.aria-describedby]="aliasError() ? 'alias-error' : 'alias-hint'"
+              (input)="onAliasInput($any($event.target).value)"
+              (blur)="aliasTouched.set(true)"
+            />
+          </div>
+          @if (aliasError(); as message) {
+            <p class="field-error" id="alias-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+          } @else {
+            <p class="field-hint" id="alias-hint">Lo ven solo los jugadores de tus partidos. Podés cargarlo más adelante.</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="actions">
+      <div aria-live="polite">
+        @if (formError(); as message) {
+          <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+      <button
+        type="submit"
+        class="btn btn-primary btn-block"
+        [class.is-loading]="saving()"
+        [class.is-done]="saved()"
+        [attr.aria-busy]="saving()"
+      >
+        @if (saved()) {
+          <span class="done"><fi-icon name="check" size="sm" />¡Listo!</span>
+        } @else {
+          <span>Guardar y continuar</span>
+        }
+      </button>
+      <button type="button" class="btn btn-ghost skip" [disabled]="saving() || saved()" (click)="continue()">
+        <span>Ahora no</span>
+      </button>
+      @if (!selected()) {
+        <p class="skip-note">Si seguís sin categoría, no vas a poder sumarte a partidos abiertos.</p>
+      }
+    </div>
+  </form>
+</main>

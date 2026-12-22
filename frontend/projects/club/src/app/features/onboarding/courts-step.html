@@ -1,0 +1,169 @@
+<div class="form">
+  <header class="step-head">
+    <h1 id="step-title">Cargá tus canchas</h1>
+    <p>Después vas a poder ponerles horarios y precios.</p>
+  </header>
+
+  <div class="club-summary">
+    <span class="club-icon" aria-hidden="true"><fi-icon name="building" /></span>
+    <span class="club-text">
+      <strong>{{ club().name }}</strong>
+      <span>{{ club().address }} · {{ club().area }}</span>
+    </span>
+    <button type="button" class="btn btn-ghost edit" aria-label="Editar datos del club" (click)="editClub.emit()">
+      <fi-icon name="pencil" size="sm" /><span>Editar</span>
+    </button>
+  </div>
+
+  <!-- Added courts -->
+  <section class="courts" aria-labelledby="courts-title">
+    <h2 id="courts-title" class="section-title">
+      Tus canchas
+      @if (courts().length > 0) {
+        <span class="count">{{ courts().length }}</span>
+      }
+    </h2>
+    @if (loading()) {
+      <div class="bone court-bone" aria-label="Cargando canchas"></div>
+    } @else if (loadError(); as message) {
+      <p class="alert alert-danger" role="alert">
+        <fi-icon name="alert" size="sm" />{{ message }}
+        <button type="button" class="link" (click)="load()">Reintentar</button>
+      </p>
+    } @else if (courts().length === 0) {
+      <p class="empty">Todavía no cargaste ninguna. Agregá la primera acá abajo.</p>
+    } @else {
+      <ul class="court-list" role="list">
+        @for (court of courts(); track court.id) {
+          <li class="court" [class.is-new]="justAdded()?.id === court.id" [class.is-removing]="removing() === court.id">
+            <span class="court-icon" [class.football]="court.sport === 'football'" aria-hidden="true">
+              <fi-icon [name]="court.indoor ? 'warehouse' : 'sun'" />
+            </span>
+            <span class="court-text">
+              <strong>{{ court.name }}</strong>
+              <span>{{ describe(court) }}</span>
+            </span>
+            <button
+              type="button"
+              class="icon-button remove"
+              [attr.aria-label]="'Quitar ' + court.name"
+              [disabled]="removing() !== null"
+              (click)="remove(court)"
+            >
+              <fi-icon name="trash" size="sm" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <p class="visually-hidden" aria-live="polite">
+      @if (justAdded(); as c) {
+        Agregaste {{ c.name }}. Tenés {{ courts().length }} {{ courts().length === 1 ? 'cancha' : 'canchas' }}.
+      }
+    </p>
+  </section>
+
+  <!-- New court -->
+  <form class="new-court" (submit)="$event.preventDefault(); add()" novalidate aria-labelledby="new-court-title">
+    <h2 id="new-court-title" class="section-title">{{ courts().length ? 'Agregar otra cancha' : 'Nueva cancha' }}</h2>
+
+    <div class="field">
+      <label class="field-label" for="court-name">Nombre</label>
+      <div class="control" [class.is-invalid]="errors().name">
+        <input
+          #nameInput
+          id="court-name"
+          autocomplete="off"
+          maxlength="60"
+          [value]="name()"
+          [attr.aria-invalid]="!!errors().name"
+          [attr.aria-describedby]="errors().name ? 'court-name-error' : null"
+          (input)="typeName(nameInput.value)"
+        />
+      </div>
+      @if (errors().name; as message) {
+        <p class="field-error" id="court-name-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </div>
+
+    <fieldset [attr.aria-describedby]="errors().sport ? 'sport-error' : null">
+      <legend class="field-label">Deporte</legend>
+      <div class="choices">
+        <label class="choice" [class.is-selected]="sport() === 'padel'">
+          <input class="visually-hidden" type="radio" name="sport" value="padel" [checked]="sport() === 'padel'" [attr.aria-invalid]="!!errors().sport" (change)="pickSport('padel')" />
+          <span class="choice-title">Pádel</span>
+          <span class="choice-hint">4 jugadores</span>
+        </label>
+        <label class="choice" [class.is-selected]="sport() === 'football'">
+          <input class="visually-hidden" type="radio" name="sport" value="football" [checked]="sport() === 'football'" [attr.aria-invalid]="!!errors().sport" (change)="pickSport('football')" />
+          <span class="choice-title">Fútbol</span>
+          <span class="choice-hint">5, 7 u 11</span>
+        </label>
+      </div>
+      @if (errors().sport; as message) {
+        <p class="field-error" id="sport-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </fieldset>
+
+    @if (sport() === 'football') {
+      <fieldset class="reveal" [attr.aria-describedby]="errors().format ? 'format-error' : null">
+        <legend class="field-label">Formato</legend>
+        <div class="filter-chips">
+          @for (f of formats; track f.value) {
+            <label class="filter-chip" [class.is-selected]="format() === f.value">
+              <input class="visually-hidden" type="radio" name="format" [value]="f.value" [checked]="format() === f.value" [attr.aria-invalid]="!!errors().format" (change)="format.set(f.value); clear('format')" />
+              {{ f.label }} <span class="filter-chip-hint">{{ f.hint }}</span>
+            </label>
+          }
+        </div>
+        @if (errors().format; as message) {
+          <p class="field-error" id="format-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </fieldset>
+    }
+
+    <fieldset [attr.aria-describedby]="errors().indoor ? 'indoor-error' : null">
+      <legend class="field-label">¿Es techada?</legend>
+      <div class="choices">
+        <label class="choice with-icon" [class.is-selected]="indoor() === true">
+          <input class="visually-hidden" type="radio" name="indoor" [checked]="indoor() === true" [attr.aria-invalid]="!!errors().indoor" (change)="indoor.set(true); clear('indoor')" />
+          <fi-icon name="warehouse" aria-hidden="true" />
+          <span class="choice-title">Techada</span>
+        </label>
+        <label class="choice with-icon" [class.is-selected]="indoor() === false">
+          <input class="visually-hidden" type="radio" name="indoor" [checked]="indoor() === false" [attr.aria-invalid]="!!errors().indoor" (change)="indoor.set(false); clear('indoor')" />
+          <fi-icon name="sun" aria-hidden="true" />
+          <span class="choice-title">Al aire libre</span>
+        </label>
+      </div>
+      @if (errors().indoor; as message) {
+        <p class="field-error" id="indoor-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </fieldset>
+
+    <div aria-live="polite">
+      @if (formError(); as message) {
+        <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-secondary btn-block" [class.is-loading]="adding()" [attr.aria-busy]="adding()">
+      <fi-icon name="plus" size="sm" /><span>Agregar cancha</span>
+    </button>
+  </form>
+
+  <div class="actions finish">
+    @if (!canFinish() && !loading()) {
+      <p class="finish-hint" id="finish-hint">Agregá al menos una cancha para terminar.</p>
+    }
+    <button
+      type="button"
+      class="btn btn-primary btn-wide"
+      [disabled]="!canFinish()"
+      [attr.aria-describedby]="canFinish() ? null : 'finish-hint'"
+      (click)="finish()"
+    >
+      <span>Terminar</span><fi-icon name="chevron-right" size="sm" />
+    </button>
+  </div>
+</div>

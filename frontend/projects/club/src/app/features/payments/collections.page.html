@@ -1,0 +1,61 @@
+@if (store.club(); as club) {
+  <div class="page">
+    <header class="head">
+      <h1>Cobros</h1>
+      <p>Conectá Mercado Pago para cobrar las reservas online y definí tu política de seña y cancelación.</p>
+    </header>
+
+    @if (notice(); as n) {
+      <div class="notice" [class.is-error]="n.kind === 'error'" [attr.role]="n.kind === 'error' ? 'alert' : 'status'">
+        <fi-icon [name]="n.kind === 'error' ? 'alert' : 'check'" size="sm" />
+        <p>{{ n.text }}</p>
+        <button type="button" class="icon-button" aria-label="Cerrar aviso" (click)="dismissNotice()"><fi-icon name="x" size="sm" /></button>
+      </div>
+    }
+
+    <section class="ready" [class.is-ready]="ready()" aria-labelledby="ready-title">
+      <span class="ready-icon" aria-hidden="true"><fi-icon [name]="ready() ? 'shield-check' : 'alert'" /></span>
+      <div class="ready-body">
+        <h2 id="ready-title">{{ ready() ? 'Ya podés recibir pagos online' : 'Todavía no podés recibir pagos online' }}</h2>
+        <p>
+          @if (ready()) {
+            Los jugadores pagan sus reservas en la app y el dinero llega a tu cuenta de Mercado Pago.
+          } @else if (!verified()) {
+            Los jugadores van a poder reservar y pagar cuando tu club esté verificado y tenga Mercado Pago conectado.
+          } @else {
+            Los jugadores no pueden pagar sus reservas en la app hasta que conectes Mercado Pago. Las reservas manuales siguen funcionando.
+          }
+        </p>
+        <ol class="checklist" aria-label="Requisitos para cobrar">
+          <li [class.done]="verified()">
+            <span class="check" aria-hidden="true"><fi-icon [name]="verified() ? 'check' : 'hourglass'" size="sm" /></span>
+            <span>
+              <strong>Club verificado por FillIn</strong>
+              <span class="detail">{{ verified() ? 'Listo.' : 'Lo estamos revisando: no tenés que hacer nada. Te avisamos cuando esté.' }}</span>
+            </span>
+            <span class="visually-hidden">{{ verified() ? 'Completo' : 'Pendiente' }}</span>
+          </li>
+          <li [class.done]="connected()">
+            <span class="check" aria-hidden="true"><fi-icon [name]="connected() ? 'check' : 'wallet'" size="sm" /></span>
+            <span>
+              <strong>Cuenta de Mercado Pago conectada</strong>
+              <span class="detail">
+                @if (connected()) {
+                  Listo.
+                } @else {
+                  Falta que la conectes. <button type="button" class="link" (click)="scrollToConnect()">Conectar ahora</button>
+                }
+              </span>
+            </span>
+            <span class="visually-hidden">{{ connected() ? 'Completo' : 'Pendiente' }}</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <div class="grid">
+      <fi-mp-connection [club]="club" [connection]="connectionValue()" />
+      <fi-payment-policies [club]="club" />
+    </div>
+  </div>
+}

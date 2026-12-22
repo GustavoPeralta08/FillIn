@@ -1,0 +1,104 @@
+<div class="flow">
+  <header class="flow-bar">
+    <button type="button" class="icon-button" (click)="back()" aria-label="Volver a los turnos">
+      <fi-icon name="arrow-left" />
+    </button>
+    <span>Detalle del turno</span>
+  </header>
+
+  <main id="contenido" class="flow-content" tabindex="-1">
+    @if (turn.isLoading()) {
+      <div class="card" aria-busy="true" aria-label="Cargando el turno">
+        <span class="bone w40"></span>
+        <span class="bone w70 tall"></span>
+        <span class="bone w50"></span>
+        <span class="bone w90"></span>
+        <span class="bone w80"></span>
+      </div>
+    } @else if (turn.error()) {
+      <div class="state" role="alert">
+        <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+        <h1 class="state-title">No pudimos cargar el turno</h1>
+        <p class="state-body">Revisá tu conexión e intentá de nuevo.</p>
+        <button type="button" class="btn btn-secondary" (click)="turn.reload()">
+          <fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span>
+        </button>
+      </div>
+    } @else if (found(); as f) {
+      <div class="stagger blocks">
+        <section class="card">
+          <h1 class="visually-hidden">Turno en {{ f.result.club.name }}</h1>
+          <fi-court-gallery [images]="f.result.court.images" [courtName]="f.result.court.name" />
+          <fi-turn-summary
+            [club]="f.result.club"
+            [court]="f.result.court"
+            [startsAt]="f.slot.startsAt"
+            [endsAt]="f.slot.endsAt"
+          />
+        </section>
+
+        <section class="card price" aria-labelledby="price-title">
+          <h2 id="price-title" class="price-label">Precio del turno</h2>
+          <p class="price-amount">{{ formatArs(f.slot.price) }}</p>
+          @if (perPlayer(); as share) {
+            <p class="price-note">
+              Por {{ formatDuration(f.slot.startsAt, f.slot.endsAt) }} de cancha. Entre {{ share.players }} jugadores
+              son unos {{ formatArs(share.amount) }} cada uno.
+            </p>
+          }
+        </section>
+
+        <p class="hold-note">
+          <fi-icon name="timer" size="sm" />
+          <span>Al reservar te guardamos el turno <strong>10 minutos</strong> para que lo pagues con Mercado Pago.</span>
+        </p>
+      </div>
+    } @else {
+      <div class="state">
+        <span class="state-icon" aria-hidden="true"><fi-icon name="calendar-x" /></span>
+        <h1 class="state-title">Este turno ya no está disponible</h1>
+        <p class="state-body">Alguien lo reservó o ya pasó el horario. Fijate otros turnos libres.</p>
+        <a class="btn btn-primary" routerLink="/reservar" [queryParams]="searchParams()">
+          <span>Ver otros horarios</span>
+        </a>
+      </div>
+    }
+  </main>
+
+  @if (found(); as f) {
+    <footer class="flow-actions">
+      <div aria-live="polite">
+        @if (bookError(); as message) {
+          <div class="alert alert-danger">
+            <fi-icon name="alert" size="sm" />
+            <span>
+              {{ message }}
+              @if (gone()) {
+                <a class="link" routerLink="/reservar" [queryParams]="searchParams()">Ver otros horarios</a>
+              }
+            </span>
+          </div>
+        }
+      </div>
+      @if (auth.isAuthenticated()) {
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          [class.is-loading]="booking()"
+          [attr.aria-busy]="booking()"
+          [disabled]="gone()"
+          (click)="book()"
+        >
+          <span>Reservar · {{ formatArs(f.slot.price) }}</span>
+        </button>
+      } @else {
+        <a class="btn btn-primary btn-block" routerLink="/ingresar" [queryParams]="loginParams()">
+          <fi-icon name="log-in" size="sm" /><span>Ingresá para reservar</span>
+        </a>
+        <p class="login-note">
+          ¿No tenés cuenta? <a class="link" routerLink="/registro">Creala en un minuto</a>
+        </p>
+      }
+    </footer>
+  }
+</div>

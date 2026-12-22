@@ -1,0 +1,165 @@
+<header class="top">
+  <div class="top-inner">
+    <span class="brand"><fi-brand suffix="Admin" /></span>
+    <div class="top-actions">
+      <fi-theme-switcher />
+      <span class="who">{{ auth.user()?.name }}</span>
+      <button type="button" class="btn btn-ghost btn-sm sign-out" (click)="auth.logout()">
+        <fi-icon name="log-out" size="sm" /><span>Cerrar sesión</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="page" tabindex="-1">
+  <header class="intro">
+    <h1>Clubes</h1>
+    <p>Revisá los datos de cada club antes de publicarlo. Cuando lo aprobás, los jugadores lo ven y pueden reservar.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Estado de los clubes">
+    @for (t of tabs; track t.status) {
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [attr.aria-selected]="tab() === t.status"
+        [attr.aria-controls]="'panel'"
+        (click)="select(t.status)"
+      >
+        {{ t.label }}
+        @if (tab() === t.status && clubs(); as list) {
+          <span class="count">{{ list.length }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  <section id="panel" role="tabpanel" class="panel">
+    @if (loadError(); as message) {
+      <div class="state">
+        <p class="alert alert-danger" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        <button type="button" class="btn btn-secondary" (click)="load()"><span>Reintentar</span></button>
+      </div>
+    } @else if (clubs(); as list) {
+      @if (list.length === 0) {
+        <div class="state empty">
+          <span class="empty-icon" aria-hidden="true"><fi-icon name="check" size="lg" /></span>
+          <p>{{ emptyText() }}</p>
+        </div>
+      } @else {
+        <ul class="cards">
+          @for (item of list; track item.club.id) {
+            @let c = item.club;
+            <li class="card" [class.is-leaving]="leaving().has(c.id)" [attr.aria-busy]="busy().has(c.id)">
+              <div class="card-main">
+                <div class="title-row">
+                  <h2>{{ c.name }}</h2>
+                  <span class="since">Alta: {{ formatDate(c.createdAt) }}</span>
+                </div>
+                <p class="place"><fi-icon name="map-pin" size="sm" />{{ c.address }} · {{ c.area }}</p>
+                <dl class="facts">
+                  <div>
+                    <dt>Responsable</dt>
+                    <dd>{{ item.ownerName }}</dd>
+                  </div>
+                  <div>
+                    <dt>Contacto</dt>
+                    <dd class="contact">
+                      @if (item.ownerEmail; as email) {
+                        <a class="link" [href]="'mailto:' + email">{{ email }}</a>
+                      }
+                      @if (item.ownerPhone; as phone) {
+                        <a class="link" [href]="'tel:' + phone">{{ phone }}</a>
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Canchas</dt>
+                    <dd>{{ item.courtCount }}</dd>
+                  </div>
+                  <div>
+                    <dt>Cobro</dt>
+                    <dd>{{ c.requiresOnlinePayment ? 'Seña online ' + c.depositPercentage + '%' : 'En el club' }}</dd>
+                  </div>
+                </dl>
+                @if (c.status === 'rejected' && c.rejectionReason) {
+                  <p class="reason"><strong>Pedido:</strong> {{ c.rejectionReason }}</p>
+                }
+                @if (item.courtCount === 0 && c.status !== 'verified') {
+                  <p class="hint"><fi-icon name="alert" size="sm" />Todavía no cargó canchas: si lo aprobás, no va a aparecer en las búsquedas hasta que lo haga.</p>
+                }
+              </div>
+
+              @if (c.status !== 'verified') {
+                <div class="card-actions">
+                  @if (rejecting() === c.id) {
+                    <div class="reject-form">
+                      <label class="field-label" [for]="'reason-' + c.id">¿Qué tiene que corregir?</label>
+                      <div class="control textarea" [class.is-invalid]="reasonError()">
+                        <textarea
+                          [id]="'reason-' + c.id"
+                          rows="3"
+                          [maxlength]="reasonMax"
+                          [ngModel]="reason()"
+                          (ngModelChange)="reason.set($event); reasonError.set(null)"
+                          placeholder="Ej.: la dirección no coincide con la del club."
+                          [attr.aria-invalid]="!!reasonError()"
+                          [attr.aria-describedby]="reasonError() ? 'reason-error' : 'reason-hint'"
+                        ></textarea>
+                      </div>
+                      @if (reasonError(); as message) {
+                        <p class="field-error" id="reason-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+                      } @else {
+                        <p class="field-hint" id="reason-hint">El club lo va a leer en su panel. {{ reason().length }}/{{ reasonMax }}</p>
+                      }
+                      <div class="row">
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="closeReject()"><span>Cancelar</span></button>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [class.is-loading]="busy().has(c.id)"
+                          (click)="confirmReject(item)"
+                        >
+                          <span>Pedir cambios</span>
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      [class.is-loading]="busy().has(c.id)"
+                      [attr.aria-label]="'Aprobar ' + c.name"
+                      (click)="approve(item)"
+                    >
+                      <fi-icon name="check" size="sm" /><span>Aprobar</span>
+                    </button>
+                    @if (c.status === 'pending') {
+                      <button type="button" class="btn btn-secondary btn-sm" [attr.aria-label]="'Pedir cambios a ' + c.name" (click)="openReject(item)">
+                        <span>Pedir cambios</span>
+                      </button>
+                    }
+                  }
+                  @if (rowError()?.id === c.id) {
+                    <p class="field-error" role="alert"><fi-icon name="alert" size="sm" />{{ rowError()!.message }}</p>
+                  }
+                </div>
+              } @else {
+                <p class="approved"><fi-icon name="shield-check" size="sm" />Aprobado {{ c.reviewedAt ? formatDate(c.reviewedAt) : '' }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <ul class="cards" aria-label="Cargando">
+        @for (i of [1, 2, 3]; track i) {
+          <li class="card skeleton" aria-hidden="true"></li>
+        }
+      </ul>
+    }
+  </section>
+</main>

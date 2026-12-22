@@ -1,0 +1,79 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Notificaciones</h1>
+      <p class="lead" aria-live="polite">
+        @if (unread() > 0) {
+          {{ unread() === 1 ? '1 sin leer' : unread() + ' sin leer' }}
+        } @else if (list.hasValue()) {
+          Estás al día
+        }
+      </p>
+    </div>
+    @if (unread() > 0) {
+      <button type="button" class="btn btn-ghost mark-all" (click)="markAll()"><fi-icon name="check" size="sm" /><span>Marcar todo como leído</span></button>
+    }
+  </header>
+
+  @if (showPushPrompt()) {
+    <section class="prompt" aria-labelledby="push-title">
+      <span class="prompt-icon" aria-hidden="true"><fi-icon name="bell" /></span>
+      <div class="prompt-text">
+        <p id="push-title" class="prompt-title">Enterate al instante</p>
+        <p class="prompt-body">Activá las notificaciones para saber cuándo se confirma tu turno, se completa un partido o te falta pagar.</p>
+      </div>
+      <button type="button" class="btn btn-primary" [class.is-loading]="push.busy()" [attr.aria-busy]="push.busy()" (click)="push.enable()">
+        <span>Activar</span>
+      </button>
+    </section>
+  }
+
+  @if (list.isLoading() && !list.hasValue()) {
+    <ul class="list" aria-hidden="true">
+      @for (s of skeletons; track s) {
+        <li class="item skeleton"><span class="bone circle"></span><span class="lines"><span class="bone w60"></span><span class="bone w90"></span></span></li>
+      }
+    </ul>
+  } @else if (list.error() && !list.hasValue()) {
+    <div class="state boxed" role="alert">
+      <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+      <p class="state-title">No pudimos cargar tus notificaciones</p>
+      <button type="button" class="btn btn-secondary" (click)="list.reload()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="state boxed">
+      <span class="state-icon" aria-hidden="true"><fi-icon name="bell" /></span>
+      <p class="state-title">Todavía no tenés notificaciones</p>
+      <p class="state-body">Acá vas a ver cuando se confirme una reserva, se complete un partido o tengas un pago pendiente.</p>
+      <a class="btn btn-primary" routerLink="/reservar"><span>Reservar una cancha</span></a>
+    </div>
+  } @else {
+    @for (group of groups(); track group.title) {
+      <section class="group" [attr.aria-label]="group.title">
+        <h2 class="group-title">{{ group.title }}</h2>
+        <ul class="list stagger" role="list">
+          @for (item of group.items; track item.id) {
+            <li>
+              <button type="button" class="item" [class.unread]="!item.read" (click)="open(item)">
+                <span class="kind" [class]="item.kind" aria-hidden="true"><fi-icon [name]="iconOf(item.kind)" /></span>
+                <span class="text">
+                  <span class="title">
+                    @if (!item.read) {
+                      <span class="visually-hidden">Sin leer: </span>
+                    }
+                    {{ item.title }}
+                  </span>
+                  <span class="body">{{ item.body }}</span>
+                  <span class="time">{{ when(item.createdAt) }}</span>
+                </span>
+                @if (!item.read) {
+                  <span class="dot" aria-hidden="true"></span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

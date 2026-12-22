@@ -1,0 +1,154 @@
+# FillIn production stack for a VPS with Coolify (Docker Compose build pack). See DEPLOY.md.
+#
+#   player   https://app.<dominio>    Angular player app (nginx): also forwards /api and /media to the api service
+#   club     https://panel.<dominio>  Angular club panel (nginx): same forwarding
+#   api      private (no domain)       .NET API, reached only through the two nginx services
+#   postgres private                   PostgreSQL 19 with a named volume
+#
+# Every value comes from environment variables (Coolify's Environment Variables screen). No secret lives in this file.
+# ${VAR:?…} = required: the deploy stops with that message if it's missing.
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fillin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (letters and digits only, e.g. openssl rand -hex 32)}
+      POSTGRES_DB: ${POSTGRES_DB:-fillin}
+      TZ: America/Argentina/Cordoba
+    volumes:
+      - fillin-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "5281"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "5281"
+      TZ: America/Argentina/Cordoba
+
+      # Database. The schema is migrated on every start, before the API serves traffic.
+      ConnectionStrings__FillIn: ${FILLIN_CONNECTION_STRING:-Host=postgres;Port=5432;Database=${POSTGRES_DB:-fillin};Username=${POSTGRES_USER:-fillin};Password=${POSTGRES_PASSWORD}}
+      Database__MigrateOnStartup: "true"
+
+      # Sign-in.
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY (32+ random bytes, e.g. openssl rand -base64 48)}
+      Auth__RefreshCookie__SameSite: Strict
+
+      # Persistent folders (volumes below): Data Protection key ring and uploaded photos.
+      DataProtection__KeysPath: /app/keys
+      Storage__LocalPath: /app/uploads
+
+      # Who may call the API from a browser or the mobile app (exact origins, no wildcard).
+      Cors__AllowedOrigins__0: ${PLAYER_APP_URL:?Set PLAYER_APP_URL, e.g. https://app.example.com}
+      Cors__AllowedOrigins__1: ${CLUB_APP_URL:?Set CLUB_APP_URL, e.g. https://panel.example.com}
+      Cors__AllowedOrigins__2: ${CORS_EXTRA_ORIGIN_1:-}
+      Cors__AllowedOrigins__3: ${CORS_EXTRA_ORIGIN_2:-}
+
+      # Behind Coolify's proxy (TLS) and the app's nginx: trust X-Forwarded-* only from the private Docker networks.
+      ReverseProxy__Enabled: "true"
+      ReverseProxy__ForwardLimit: "2"
+      ReverseProxy__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK_1:-10.0.0.0/8}
+      ReverseProxy__KnownNetworks__1: ${TRUSTED_PROXY_NETWORK_2:-172.16.0.0/12}
+      Https__Enforce: ${HTTPS_ENFORCE:-true}
+
+      # Links in emails.
+      PasswordReset__LinkBase: ${PLAYER_APP_URL}/restablecer
+      PasswordReset__ClubLinkBase: ${CLUB_APP_URL}/restablecer
+
+      # Email (required in Production: the API refuses to start without a real provider).
+      Email__Provider: ${EMAIL_PROVIDER:?Set EMAIL_PROVIDER to Smtp or Resend}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:?Set EMAIL_FROM_ADDRESS, e.g. no-reply@example.com}
+      Email__FromName: ${EMAIL_FROM_NAME:-FillIn}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Resend__ApiKey: ${RESEND_API_KEY:-}
+
+      # Mercado Pago (optional: without an access token, online payment is off and turns are paid at the club).
+      MercadoPago__AccessToken: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MercadoPago__PublicKey: ${MERCADOPAGO_PUBLIC_KEY:-}
+      MercadoPago__MarketplaceFeePercentage: ${MERCADOPAGO_FEE_PERCENTAGE:-5}
+      Payments__MercadoPago__UseSandbox: ${MERCADOPAGO_USE_SANDBOX:-true}
+      Payments__MercadoPago__WebhookSecret: ${MERCADOPAGO_WEBHOOK_SECRET:-}
+      # The webhook reaches the API through the player domain (/api/... is forwarded), so no API domain is needed.
+      Payments__MercadoPago__PublicApiBaseUrl: ${PUBLIC_API_URL:-${PLAYER_APP_URL}}
+      Payments__MercadoPago__PlayerAppBaseUrl: ${PLAYER_APP_URL}
+
+      # Web Push (optional).
+      Notifications__WebPush__Subject: ${WEBPUSH_SUBJECT:-}
+      Notifications__WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
+      Notifications__WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
+
+      # First FillIn admin (an already registered account's email).
+      Admin__BootstrapEmails__0: ${ADMIN_BOOTSTRAP_EMAIL:-}
+    volumes:
+      - fillin-dp-keys:/app/keys
+      - fillin-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/5281 && printf \"GET /health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q OK <&3'"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+
+  player:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        APP: player
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    expose:
+      - "80"
+    environment:
+      FILLIN_API_UPSTREAM: http://api:5281
+      FILLIN_API_BASE_URL: ${PLAYER_API_BASE_URL:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  club:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        APP: club
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    expose:
+      - "80"
+    environment:
+      FILLIN_API_UPSTREAM: http://api:5281
+      FILLIN_API_BASE_URL: ${CLUB_API_BASE_URL:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  fillin-pgdata:
+  fillin-dp-keys:
+  fillin-uploads:

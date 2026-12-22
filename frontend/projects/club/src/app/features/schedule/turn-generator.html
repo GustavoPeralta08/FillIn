@@ -1,0 +1,112 @@
+<form class="gen" (submit)="$event.preventDefault(); submit()" novalidate aria-labelledby="gen-title">
+  <div class="gen-head">
+    <h3 id="gen-title"><fi-icon name="grid" size="sm" />Armar turnos</h3>
+    <button type="button" class="icon-button" aria-label="Cerrar" (click)="cancelled.emit()"><fi-icon name="x" size="sm" /></button>
+  </div>
+
+  <fieldset>
+    <legend class="field-label">Días</legend>
+    <div class="gen-days">
+      @for (d of week; track d.value) {
+        <label class="day-chip" [class.is-on]="days().has(d.value)">
+          <input class="visually-hidden" type="checkbox" [checked]="days().has(d.value)" (change)="toggleDay(d.value)" />
+          <span aria-hidden="true">{{ d.short }}</span><span class="visually-hidden">{{ d.long }}</span>
+        </label>
+      }
+    </div>
+    <div class="presets">
+      @for (p of presets; track p.label) {
+        <button type="button" class="preset" [attr.aria-pressed]="isPreset(p.days)" (click)="setPreset(p.days)">{{ p.label }}</button>
+      }
+    </div>
+    @if (submitted() && errors()['days']; as e) {
+      <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+    }
+  </fieldset>
+
+  <div class="row">
+    <div class="field">
+      <label class="field-label" for="gen-from">Abre</label>
+      <div class="control"><input #fromInput id="gen-from" type="time" step="900" [value]="from()" (input)="from.set(fromInput.value)" /></div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="gen-to">Cierra</label>
+      <div class="control"><input #toInput id="gen-to" type="time" step="900" [value]="to()" aria-describedby="gen-to-hint" (input)="to.set(toInput.value)" /></div>
+      <p class="field-hint" id="gen-to-hint">00:00 es medianoche.</p>
+    </div>
+  </div>
+  @if (submitted() && errors()['hours']; as e) {
+    <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+  }
+
+  <fieldset>
+    <legend class="field-label">Duración de cada turno</legend>
+    <div class="filter-chips">
+      @for (d of durations; track d) {
+        <label class="filter-chip" [class.is-selected]="length() === d">
+          <input class="visually-hidden" type="radio" name="gen-duration" [checked]="length() === d" (change)="duration.set(d)" />
+          {{ formatMinutes(d) }}
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label class="field-label" for="gen-price">Precio del turno</label>
+    <div class="control" [class.is-invalid]="submitted() && errors()['price']">
+      <span class="prefix" aria-hidden="true">$</span>
+      <input #priceInput id="gen-price" type="number" inputmode="numeric" min="0" step="500" placeholder="24000" [value]="price()" (input)="price.set(priceInput.value)" [attr.aria-invalid]="submitted() && !!errors()['price']" />
+    </div>
+    @if (submitted() && errors()['price']; as e) {
+      <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+    }
+  </div>
+
+  <label class="check">
+    <input type="checkbox" [checked]="peak()" (change)="peak.set(!peak())" />
+    <span>Otro precio a partir de cierta hora <span class="muted">(por ejemplo, a la noche)</span></span>
+  </label>
+  @if (peak()) {
+    <div class="row reveal">
+      <div class="field">
+        <label class="field-label" for="gen-peak-from">Desde las</label>
+        <div class="control"><input #peakFromInput id="gen-peak-from" type="time" step="900" [value]="peakFrom()" (input)="peakFrom.set(peakFromInput.value)" /></div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="gen-peak-price">Precio</label>
+        <div class="control" [class.is-invalid]="submitted() && errors()['peakPrice']">
+          <span class="prefix" aria-hidden="true">$</span>
+          <input #peakPriceInput id="gen-peak-price" type="number" inputmode="numeric" min="0" step="500" placeholder="32000" [value]="peakPrice()" (input)="peakPrice.set(peakPriceInput.value)" [attr.aria-invalid]="submitted() && !!errors()['peakPrice']" />
+        </div>
+      </div>
+    </div>
+    @if (submitted() && errors()['peakPrice']; as e) {
+      <p class="field-error"><fi-icon name="alert" size="sm" />{{ e }}</p>
+    }
+  }
+
+  <div class="preview" aria-live="polite">
+    @if (preview().length > 0) {
+      <p class="preview-title">
+        {{ preview().length }} turnos por día, de {{ clock(preview()[0].start) }} a {{ clock(preview().at(-1)!.end) }}
+        @if (leftover() > 0) {
+          <span class="muted">· sobran {{ formatMinutes(leftover()) }} al final</span>
+        }
+      </p>
+      <ul class="preview-list" role="list">
+        @for (t of preview(); track t.start) {
+          <li [class.peak]="peak() && t.price !== preview()[0].price">{{ clock(t.start) }}<span>{{ formatArs(t.price) }}</span></li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Completá horario y precio para ver los turnos.</p>
+    }
+  </div>
+
+  <div class="gen-actions">
+    <p class="muted small">Reemplaza los turnos que ya tengan esos días.</p>
+    <button type="submit" class="btn btn-primary">
+      <span>Armar {{ days().size === 1 ? 'el día' : days().size + ' días' }}</span>
+    </button>
+  </div>
+</form>

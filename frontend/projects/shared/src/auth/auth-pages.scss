@@ -1,0 +1,127 @@
+// Shared by the sign-in, sign-up and verification screens.
+
+.stack {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-2);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+
+  p {
+    color: var(--color-text-muted);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+// Email / phone switch: a sliding pill, like the theme switcher.
+.segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+
+  button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 42px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-weight: var(--weight-semibold);
+    transition: color var(--duration-fast) var(--ease-out);
+
+    &[aria-checked='true'] {
+      color: var(--color-text);
+    }
+  }
+}
+
+.segmented-thumb {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--selected, 0) * 100%));
+  transition: transform var(--duration-base) var(--ease-spring);
+}
+
+// The email/phone field crossfades in when switching.
+.swap {
+  animation: fi-fade-in-up var(--duration-base) var(--ease-out);
+}
+
+.switch {
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap {
+    animation: none;
+  }
+}
+
+// "Paso 1 de 3 · Tu cuenta" above a sign-up title.
+.step {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+// Sign-in: "Contraseña" label with "¿Olvidaste tu contraseña?" on the same line.
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.forgot {
+  // 24px+ target without changing the line height around it.
+  padding-block: var(--space-1);
+  margin-block: calc(-1 * var(--space-1));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

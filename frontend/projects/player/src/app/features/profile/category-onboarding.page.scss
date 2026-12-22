@@ -1,0 +1,284 @@
+:host {
+  display: block;
+}
+
+.page {
+  min-height: 100dvh;
+  outline: none;
+}
+
+.top {
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) var(--space-2);
+}
+
+.content {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: var(--space-4) calc(var(--safe-right) + var(--space-4)) 0 calc(var(--safe-left) + var(--space-4));
+}
+
+.blocks {
+  display: grid;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-2);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.eyebrow {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lead,
+.muted {
+  color: var(--color-text-muted);
+}
+
+.muted {
+  font-size: var(--text-sm);
+}
+
+// ---- Category cards (native radios, so arrows/Tab/screen readers work as usual)
+
+.categories {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-surface));
+  }
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+
+  .is-selected & {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--weight-semibold);
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.side {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: transparent;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+
+  fi-icon {
+    transform: scale(0.4);
+    opacity: 0;
+    transition:
+      transform var(--duration-base) var(--ease-spring),
+      opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .is-selected & {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+
+    fi-icon {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
+// Level meter: decorative, the name and description carry the meaning.
+.level {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.bar {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--color-border);
+
+  @for $i from 1 through 6 {
+    &:nth-child(#{$i}) {
+      height: #{4 + ($i - 1) * 2}px;
+    }
+  }
+
+  &.on {
+    background: var(--color-text-subtle);
+  }
+
+  .is-selected &.on {
+    background: var(--color-primary);
+  }
+}
+
+// ---- Alias
+
+.alias {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.alias-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  h2 {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+}
+
+.tag {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+// ---- Actions: stay reachable at the bottom while scrolling the list
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) calc(var(--safe-bottom) + var(--space-3));
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--color-border);
+}
+
+.skip {
+  justify-self: center;
+  color: var(--color-text-muted);
+}
+
+.skip-note {
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+}
+
+.btn.is-done {
+  background: var(--color-success);
+}
+
+@media (min-width: 640px) {
+  .actions {
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+    background: var(--color-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check fi-icon,
+  .done {
+    transition: none;
+    animation: none;
+  }
+}

@@ -1,0 +1,230 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 720px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.lead {
+  min-height: 1.5em;
+  color: var(--color-text-muted);
+}
+
+.mark-all {
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+
+// ---- Push prompt
+
+.prompt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+
+  .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+.prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.prompt-title {
+  font-weight: var(--weight-bold);
+}
+
+.prompt-body {
+  font-size: var(--text-sm);
+}
+
+// ---- List
+
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.group-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &.unread {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary-soft) 45%, var(--color-surface));
+
+    .title {
+      font-weight: var(--weight-bold);
+    }
+  }
+}
+
+.kind {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+
+  &.booking_confirmed,
+  &.match_complete {
+    background: var(--color-success-soft);
+    color: var(--color-on-primary-soft);
+  }
+
+  &.payment_pending {
+    background: var(--color-warning-soft);
+    color: var(--color-on-warning-soft);
+  }
+
+  &.reminder {
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+  }
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--weight-semibold);
+}
+
+.body {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-snug);
+}
+
+.time {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  animation: fi-dot-in var(--duration-slow) var(--ease-spring);
+}
+
+// ---- Skeleton
+
+.skeleton {
+  cursor: default;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.circle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+}
+
+.w60 { width: 60%; }
+.w90 { width: 90%; }
+
+@keyframes fi-dot-in {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (min-width: 640px) {
+  .prompt {
+    grid-template-columns: auto 1fr auto;
+
+    .btn {
+      grid-column: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt,
+  .dot {
+    animation: none;
+  }
+}

@@ -1,0 +1,315 @@
+// Desktop-first panel, still usable on a tablet or phone (drawer).
+
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+// ---- Sidebar
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: var(--sidebar-width);
+  padding: var(--space-5) var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  view-transition-name: fi-sidebar;
+
+  // Drawer below 1024px: off-canvas until opened.
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform var(--duration-fast) var(--ease-in),
+    visibility 0s linear var(--duration-fast);
+
+  &.is-open {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--shadow-lg);
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      visibility 0s;
+  }
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-2);
+}
+
+.brand-link {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  text-decoration: none;
+}
+
+.nav-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--color-state-hover);
+    color: var(--color-text);
+  }
+
+  &:active {
+    background: var(--color-state-pressed);
+  }
+
+  // Active: tinted background + a bar on the left (not color alone).
+  &.is-active {
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+    font-weight: var(--weight-semibold);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--color-primary);
+    }
+  }
+}
+
+.sidebar-foot {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--color-state-hover);
+  }
+
+  &.is-active {
+    background: var(--color-primary-soft);
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-bold);
+}
+
+.account-text {
+  display: grid;
+  min-width: 0;
+}
+
+.account-name {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+// Sign-out is kept apart from navigation and styled as a destructive action.
+.sign-out {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background-color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--color-state-hover);
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: var(--color-scrim);
+  animation: fade-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// ---- Main column
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--top-bar-height);
+  padding: 0 var(--space-4);
+  background: color-mix(in srgb, var(--color-bar) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--color-border);
+  view-transition-name: fi-top-bar;
+}
+
+.page-title {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+
+  &:hover {
+    background: var(--color-state-hover);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.content {
+  width: min(100%, var(--content-max-width));
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+  outline: none;
+}
+
+// ---- "In review" strip under the top bar while the club is pending
+
+.pending {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-warning) 30%, var(--color-border));
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+
+  fi-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+  }
+
+  a {
+    color: inherit;
+    font-weight: var(--weight-semibold);
+  }
+
+  &.is-rejected {
+    border-bottom-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-border));
+    background: var(--color-danger-soft);
+    color: var(--color-on-danger-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending {
+    animation: none;
+  }
+}
+
+// ---- Desktop: the sidebar is always there
+
+@media (min-width: 1024px) {
+  .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .sidebar .close,
+  .top-bar .menu,
+  .scrim {
+    display: none;
+  }
+
+  .main-column {
+    margin-left: var(--sidebar-width);
+  }
+
+  .top-bar,
+  .pending {
+    padding-inline: var(--space-8);
+  }
+
+  .content {
+    padding: var(--space-8);
+  }
+}

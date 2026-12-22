@@ -1,0 +1,4 @@
+// Global styles: tokens (the single source of colors/typography) and the shared base.
+@use '../../shared/src/styles/tokens';
+@use '../../shared/src/styles/base';
+@use '../../shared/src/styles/components';

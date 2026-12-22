@@ -1,0 +1,192 @@
+<fi-auth-frame brandSuffix="Club">
+  @switch (stage()) {
+    @case ('loading') {
+      <div class="loading" role="status" aria-label="Cargando">
+        <span class="spinner" aria-hidden="true"></span>
+      </div>
+    }
+
+    @case ('enroll') {
+      <div class="stack stagger">
+        <div class="badge" aria-hidden="true"><fi-icon name="shield-check" size="lg" /></div>
+        <header class="intro">
+          <p class="step">Un paso más · Solo la primera vez</p>
+          <h1>Activá la verificación en dos pasos</h1>
+          <p>
+            Para proteger los cobros y las reservas de tu club, cada ingreso pide además un código de tu app de
+            autenticación (Google Authenticator, Microsoft Authenticator, 1Password u otra).
+          </p>
+        </header>
+
+        @if (sharedKey()) {
+          <ol class="steps">
+            <li>
+              <span class="step-title">Escaneá este código con tu app de autenticación</span>
+              <div class="qr" data-testid="qr">
+                @if (qrSvg(); as svg) {
+                  <div class="qr-code" [innerHTML]="svg"></div>
+                } @else {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+              </div>
+              <span class="or-key">¿No podés escanearlo? Cargá esta clave a mano:</span>
+              <div class="secret">
+                <code class="key" data-testid="shared-key">{{ sharedKey() }}</code>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="copy('key')">
+                  <fi-icon [name]="copied() === 'key' ? 'check' : 'copy'" size="sm" />
+                  <span>{{ copied() === 'key' ? 'Copiada' : 'Copiar' }}</span>
+                </button>
+              </div>
+              <a class="link small" [href]="otpAuthUri()">
+                <fi-icon name="external-link" size="sm" />Si estás en el celular, abrila directo en la app
+              </a>
+            </li>
+            <li>
+              <span class="step-title" id="enroll-code-label">Ingresá el código de 6 números que te muestra la app</span>
+              <fi-otp-input
+                [(value)]="code"
+                label="Código de 6 números de tu app de autenticación"
+                [describedBy]="error() ? 'tf-error' : null"
+                [invalid]="!!error() && !code()"
+                [disabled]="busy()"
+                (completed)="enable($event)"
+              />
+            </li>
+          </ol>
+        }
+
+        <div class="feedback" aria-live="polite">
+          @if (error(); as e) {
+            <p class="alert alert-danger" id="tf-error"><fi-icon name="alert" size="sm" />{{ e.message }}</p>
+          }
+        </div>
+
+        @if (expired) {
+          <button type="button" class="btn btn-primary btn-block" (click)="startOver()"><span>Volver a ingresar</span></button>
+        } @else if (sharedKey()) {
+          <button
+            type="button"
+            class="btn btn-primary btn-block"
+            [class.is-loading]="busy()"
+            [attr.aria-busy]="busy()"
+            [disabled]="code().length !== 6 || busy()"
+            (click)="enable(code())"
+          >
+            <span>Activar e ingresar</span>
+          </button>
+        } @else {
+          <button type="button" class="btn btn-secondary btn-block" (click)="startEnrollment()"><span>Reintentar</span></button>
+        }
+
+        <ng-container *ngTemplateOutlet="footer" />
+      </div>
+    }
+
+    @case ('recovery') {
+      <div class="stack stagger">
+        <div class="badge is-done" aria-hidden="true"><fi-icon name="check" size="lg" /></div>
+        <header class="intro">
+          <h1>¡Listo! Guardá estos códigos</h1>
+          <p>
+            Si perdés el celular, cada código te deja ingresar una vez sin la app. No los vamos a volver a mostrar:
+            guardalos en un lugar seguro.
+          </p>
+        </header>
+        <ul class="codes" data-testid="recovery-codes">
+          @for (c of recoveryCodes(); track c) {
+            <li><code>{{ c }}</code></li>
+          }
+        </ul>
+        <button type="button" class="btn btn-secondary btn-block" (click)="copy('codes')">
+          <fi-icon [name]="copied() === 'codes' ? 'check' : 'copy'" size="sm" />
+          <span>{{ copied() === 'codes' ? 'Copiados' : 'Copiar los códigos' }}</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-block" (click)="finish()"><span>Ya los guardé, ir al panel</span></button>
+      </div>
+    }
+
+    @case ('code') {
+      <div class="stack stagger">
+        <div class="badge" aria-hidden="true"><fi-icon name="lock" size="lg" /></div>
+        <header class="intro">
+          <h1>Verificación en dos pasos</h1>
+          <p>
+            {{
+              useRecoveryCode()
+                ? 'Ingresá uno de los códigos de recuperación que guardaste al activarla.'
+                : 'Ingresá el código de 6 números que te muestra tu app de autenticación.'
+            }}
+          </p>
+        </header>
+
+        @if (useRecoveryCode()) {
+          <div class="field">
+            <label class="field-label" for="recovery-code">Código de recuperación</label>
+            <div class="control" [class.is-invalid]="!!error()">
+              <input
+                id="recovery-code"
+                autocomplete="one-time-code"
+                autocapitalize="off"
+                spellcheck="false"
+                [ngModel]="recoveryCodeInput()"
+                (ngModelChange)="recoveryCodeInput.set($event); error.set(null)"
+                (keydown.enter)="verify(recoveryCodeInput())"
+                [attr.aria-invalid]="!!error()"
+                [attr.aria-describedby]="error() ? 'tf-error' : null"
+              />
+            </div>
+          </div>
+        } @else {
+          <fi-otp-input
+            [(value)]="code"
+            label="Código de 6 números de tu app de autenticación"
+            [describedBy]="error() ? 'tf-error' : null"
+            [invalid]="!!error() && !code()"
+            [disabled]="busy()"
+            (completed)="verify($event)"
+          />
+        }
+
+        <div class="feedback" aria-live="polite">
+          @if (error(); as e) {
+            <p class="alert alert-danger" id="tf-error"><fi-icon name="alert" size="sm" />{{ e.message }}</p>
+          }
+        </div>
+
+        @if (expired) {
+          <button type="button" class="btn btn-primary btn-block" (click)="startOver()"><span>Volver a ingresar</span></button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-primary btn-block"
+            [class.is-loading]="busy()"
+            [attr.aria-busy]="busy()"
+            [disabled]="busy() || (!useRecoveryCode() && code().length !== 6)"
+            (click)="verify(useRecoveryCode() ? recoveryCodeInput() : code())"
+          >
+            <span>Ingresar</span>
+          </button>
+          <button type="button" class="btn btn-ghost subtle" (click)="toggleRecovery()">
+            <span>{{ useRecoveryCode() ? 'Usar el código de la app' : '¿No tenés el celular? Usá un código de recuperación' }}</span>
+          </button>
+        }
+
+        <ng-container *ngTemplateOutlet="footer" />
+      </div>
+    }
+  }
+
+  <ng-template #footer>
+    @if (devMode && !expired) {
+      <div class="dev-skip" role="note">
+        <p><strong>Solo en desarrollo.</strong> Entrá al panel sin este paso (la API lo permite únicamente en Development).</p>
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="skip()" data-testid="dev-skip">
+          <span>Saltear verificación (dev)</span>
+        </button>
+      </div>
+    }
+    <button type="button" class="btn btn-ghost subtle" (click)="startOver()">
+      <fi-icon name="arrow-left" size="sm" /><span>Usar otra cuenta</span>
+    </button>
+  </ng-template>
+</fi-auth-frame>

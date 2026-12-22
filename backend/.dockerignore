@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+**/keys/
+**/uploads/
+docker/
+tests/
+*.md
+.env

@@ -1,0 +1,8 @@
+.env
+uploads/
+keys/
+docker/usersecrets/*
+!docker/usersecrets/.gitkeep
+# Dev emails (contain codes and reset links)
+docker/outbox/
+outbox/

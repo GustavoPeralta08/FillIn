@@ -1,0 +1,727 @@
+// Base form controls, buttons and alerts shared by both apps. Tokens only.
+
+// ---- Fields
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.field-hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-danger);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+
+  fi-icon {
+    margin-top: 1px;
+  }
+
+  a,
+  button {
+    color: inherit;
+    font-weight: var(--weight-semibold);
+  }
+}
+
+// A bordered box holding an input plus optional adornments (prefix, toggle button).
+.control {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    border-color: var(--color-text-subtle);
+  }
+
+  &:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  }
+
+  &.is-invalid {
+    border-color: var(--color-danger);
+
+    &:focus-within {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
+    }
+  }
+
+  // Multi-line: the box grows with the text area.
+  &.textarea {
+    align-items: stretch;
+  }
+
+  textarea {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--text-md);
+    line-height: var(--leading-normal);
+    color: inherit;
+    resize: vertical;
+    outline: none;
+
+    &::placeholder {
+      color: var(--color-text-subtle);
+    }
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: calc(var(--control-height) - 3px);
+    padding: 0 var(--space-4);
+    border: 0;
+    background: transparent;
+    font-size: var(--text-md); // 16px: no iOS zoom on focus
+    outline: none;
+
+    &::placeholder {
+      color: var(--color-text-subtle);
+    }
+  }
+
+  .prefix {
+    padding-left: var(--space-4);
+    color: var(--color-text-muted);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    + input {
+      padding-left: var(--space-2);
+    }
+  }
+
+  .control-button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: 2px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+
+    &:hover {
+      color: var(--color-text);
+      background: var(--color-state-hover);
+    }
+  }
+}
+
+// ---- Buttons
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-6);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &.btn-block {
+    width: 100%;
+  }
+
+  // Loading: the label stays (keeps the width) but is hidden behind a spinner.
+  &.is-loading {
+    cursor: progress;
+    opacity: 1;
+
+    // opacity (not visibility) so the button keeps its accessible name while busy.
+    > * {
+      opacity: 0;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: fi-spin 700ms linear infinite;
+    }
+  }
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-danger) 88%, var(--color-text));
+  }
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+
+  &:hover:not(:disabled) {
+    background: var(--color-state-hover);
+  }
+}
+
+.btn-ghost {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--color-primary);
+
+  &:hover:not(:disabled) {
+    background: var(--color-state-hover);
+  }
+}
+
+// Compact buttons for toolbars and bars (still a 40px target).
+.btn-sm {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.link {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+// ---- Alerts (form-level errors, notices). Always icon + text, never color alone.
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+
+  fi-icon {
+    margin-top: 1px;
+  }
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.alert-info {
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+  }
+}
+
+@keyframes fi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fi-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+// Staggered entrance for the blocks of a screen: add .stagger to the parent.
+.stagger > * {
+  animation: fi-fade-in-up var(--duration-slow) var(--ease-out) both;
+
+  @for $i from 1 through 8 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 40}ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .field-error,
+  .alert {
+    animation: none;
+  }
+
+  .btn.is-loading::after {
+    animation-duration: 1.6s;
+  }
+}
+
+// ---- Empty, error and result states
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+  animation: fi-fade-in-up var(--duration-base) var(--ease-out);
+
+  &.boxed {
+    padding: var(--space-8) var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+  }
+}
+
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+
+  &.danger {
+    background: var(--color-danger-soft);
+    color: var(--color-on-danger-soft);
+  }
+
+  &.warning {
+    background: var(--color-warning-soft);
+    color: var(--color-on-warning-soft);
+  }
+}
+
+.state-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.state-body {
+  max-width: 36ch;
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+// ---- Loading placeholders
+
+.bone {
+  display: block;
+  height: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  animation: fi-pulse 1.2s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes fi-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+// ---- Focused flow screens (turn detail, payment): own top bar and an action pinned to the bottom
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.flow-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--top-bar-height) + var(--safe-top));
+  padding: var(--safe-top) calc(var(--safe-right) + var(--space-2)) 0 calc(var(--safe-left) + var(--space-2));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bar);
+  font-weight: var(--weight-semibold);
+}
+
+.flow-content {
+  flex: 1;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: var(--space-5) calc(var(--safe-right) + var(--space-4)) var(--space-6) calc(var(--safe-left) + var(--space-4));
+  outline: none;
+}
+
+.flow-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) calc(var(--safe-right) + var(--space-4)) calc(var(--safe-bottom) + var(--space-3))
+    calc(var(--safe-left) + var(--space-4));
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+
+  > * {
+    width: min(100%, 528px);
+    margin-inline: auto;
+  }
+
+  > :empty {
+    display: none;
+  }
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  transition: background-color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    background: var(--color-state-hover);
+  }
+
+  &:active {
+    background: var(--color-state-pressed);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state,
+  .bone {
+    animation: none;
+  }
+}
+
+// Visible keyboard focus on cards/chips that wrap a hidden native radio.
+%radio-focus {
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+// ---- Two-option toggle on native radios, with a sliding thumb (.second moves it)
+
+.toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+
+  .thumb {
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--duration-base) var(--ease-spring);
+  }
+
+  &.second .thumb {
+    transform: translateX(100%);
+  }
+}
+
+.toggle-option {
+  @extend %radio-focus;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+
+  &:has(input:checked) {
+    color: var(--color-text);
+  }
+}
+
+// ---- Single-choice chips on native radios
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter-chip {
+  @extend %radio-focus;
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &.is-selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+
+    .filter-chip-hint {
+      color: inherit;
+    }
+  }
+}
+
+.filter-chip-hint {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+
+// ---- Search screens (courts, open matches): intro, filter column and day strip
+
+.search-page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.search-intro {
+  display: grid;
+  gap: var(--space-1);
+
+  h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.search-lead {
+  color: var(--color-text-muted);
+}
+
+.search-filters {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.search-filters fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+// ---- Day strip: scrolls sideways inside its own row only
+
+.days {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 2px var(--space-4) var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--space-4);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.day {
+  @extend %radio-focus;
+  position: relative; // keeps its hidden radio inside the scrolling strip
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 2px;
+  min-width: 60px;
+  padding: var(--space-2) var(--space-2);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-instant) var(--ease-out);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &.is-selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+
+    .day-weekday,
+    .day-month {
+      color: inherit;
+    }
+  }
+}
+
+.day-weekday {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+.day-number {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-month {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 1024px) {
+  .search-page {
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-8);
+  }
+
+  .search-intro {
+    grid-column: 1 / -1;
+  }
+
+  .search-filters {
+    min-width: 0; // a long club name must not widen the column
+    position: sticky;
+    top: var(--space-6);
+  }
+
+  .days {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 2px;
+    overflow: visible;
+  }
+
+  .day {
+    min-width: 0;
+    width: calc((100% - 3 * var(--space-2)) / 4);
+  }
+}
+

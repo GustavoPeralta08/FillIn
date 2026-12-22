@@ -1,0 +1,95 @@
+<fi-auth-frame [brandSuffix]="brandSuffix()">
+  @if (loadError(); as message) {
+    <div class="stack">
+      <p class="alert alert-danger" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      <button type="button" class="btn btn-secondary btn-block" (click)="load()"><span>Reintentar</span></button>
+    </div>
+  } @else if (step(); as step) {
+    @let total = steps().length;
+    <!-- Re-created per step, so each one enters with the same motion. -->
+    @for (current of [step]; track current.channel) {
+      <div class="stack stagger">
+        <div class="badge" [class.is-verified]="status() === 'verified'" aria-hidden="true">
+          @if (status() === 'verified') {
+            <fi-icon name="check" size="lg" class="check" />
+          } @else {
+            <fi-icon [name]="current.channel === 'email' ? 'mail' : 'phone'" size="lg" />
+          }
+        </div>
+
+        <header class="intro">
+          @if (total > 1) {
+            <p class="step-label">Paso {{ stepIndex() + 1 }} de {{ total }}</p>
+          }
+          <h1>{{ current.channel === 'email' ? 'Verificá tu email' : 'Verificá tu celular' }}</h1>
+          <p>
+            Ingresá el código de 6 números que te mandamos
+            {{ current.channel === 'email' ? 'por email a' : 'por SMS al' }}
+            <strong class="destination">{{ current.destination }}</strong>.
+          </p>
+        </header>
+
+        <div class="code-area">
+          <fi-otp-input
+            [(value)]="code"
+            [label]="'Código de 6 números enviado a ' + current.destination"
+            [describedBy]="error() ? 'otp-error' : null"
+            [invalid]="!!error() && status() === 'ready' && !code()"
+            [success]="status() === 'verified'"
+            [disabled]="status() === 'verifying' || status() === 'verified' || status() === 'loading'"
+            (completed)="verify($event)"
+          />
+
+          <div class="feedback" aria-live="polite">
+            @if (status() === 'verified') {
+              <p class="success"><fi-icon name="check" size="sm" />¡Listo! Verificamos tu {{ current.channel === 'email' ? 'email' : 'celular' }}.</p>
+            } @else if (error(); as e) {
+              <p class="field-error" id="otp-error"><fi-icon name="alert" size="sm" />{{ e.message }}</p>
+            } @else if (resentNotice()) {
+              <p class="notice"><fi-icon name="check" size="sm" />Te mandamos un código nuevo.</p>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          [class.is-loading]="status() === 'verifying'"
+          [disabled]="code().length !== 6 || status() !== 'ready'"
+          (click)="verify(code())"
+        >
+          <span>Verificar</span>
+        </button>
+
+        <div class="resend">
+          @if (resendIn() > 0) {
+            <p class="muted">
+              ¿No te llegó? Podés pedir otro en <span class="tabular">{{ formatSeconds(resendIn()) }}</span>
+            </p>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [class.emphasis]="needsNewCode()"
+              [class.is-loading]="resending()"
+              (click)="resend()"
+            >
+              <span>{{ needsNewCode() ? 'Pedir un código nuevo' : '¿No te llegó? Reenviar código' }}</span>
+            </button>
+          }
+          @if (current.channel === 'email') {
+            <p class="muted small">Revisá también la carpeta de spam o promociones.</p>
+          }
+        </div>
+
+        <button type="button" class="btn btn-ghost subtle" (click)="auth.logout()">
+          <fi-icon name="arrow-left" size="sm" /><span>Usar otra cuenta</span>
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="loading" role="status" aria-label="Cargando">
+      <span class="spinner" aria-hidden="true"></span>
+    </div>
+  }
+</fi-auth-frame>

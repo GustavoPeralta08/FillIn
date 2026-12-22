@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\FillIn.Shared\FillIn.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FillIn.Modules.Bookings.Tests" />
+    <InternalsVisibleTo Include="FillIn.Modules.Identity.Tests" />
+  </ItemGroup>
+</Project>

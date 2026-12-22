@@ -1,0 +1,90 @@
+# Rendered by the nginx image at start (envsubst only on FILLIN_* variables, so $uri etc. stay nginx variables).
+
+# The edge proxy (Coolify/Traefik) terminates TLS and says https; keep its value, or use ours when called directly.
+map $http_x_forwarded_proto $fillin_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name _;
+    server_tokens off;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Court photos up to 5 MB, profile photos up to 2 MB (the API enforces the exact limits).
+    client_max_body_size 10m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    resolver ${FILLIN_DNS_RESOLVER} valid=10s ipv6=off;
+    set $fillin_api ${FILLIN_API_UPSTREAM};
+
+    # Container health check (Coolify / Docker): nginx is up.
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK";
+    }
+
+    # API readiness (reaches PostgreSQL) for external uptime monitors: https://<app domain>/health/ready
+    location = /health/ready {
+        access_log off;
+        proxy_pass $fillin_api;
+        proxy_set_header Host $host;
+    }
+
+    # The API and the uploaded photos, same origin for the browser.
+    location /api/ {
+        proxy_pass $fillin_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $fillin_forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 60s;
+    }
+
+    location /media/ {
+        proxy_pass $fillin_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $fillin_forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+
+    # Never cached: they point at the current build (and config.js holds deploy-time settings).
+    location = /index.html {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+    location = /config.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+    }
+    location = /sw.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # Angular's fingerprinted bundles (main-IFG74X2F.js, chunk-BkCrmxM-.js, styles-…): cache for a year.
+    location ~ "^/(?:main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8}\.(?:js|css)$" {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # Everything else: static files, or the SPA's index.html for client-side routes (/reservar, /perfil, …).
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+}

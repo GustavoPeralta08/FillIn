@@ -1,0 +1,114 @@
+.stack {
+  justify-items: stretch;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  transition: background-color var(--duration-base) var(--ease-out);
+
+  &.is-verified {
+    background: var(--color-success);
+    color: var(--color-on-primary);
+  }
+}
+
+.check {
+  animation: check-in var(--duration-slow) var(--ease-spring);
+}
+
+.step-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.destination {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.code-area {
+  display: grid;
+  gap: var(--space-3);
+}
+
+// Reserve space so messages don't push the button around.
+.feedback {
+  min-height: 1.5rem;
+}
+
+.success,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-success);
+  animation: fi-message-in var(--duration-base) var(--ease-out);
+}
+
+.resend {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+
+  .emphasis {
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+  }
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.small {
+  font-size: var(--text-xs);
+}
+
+.subtle {
+  justify-self: center;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-primary);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: fi-spin 700ms linear infinite;
+}
+
+@keyframes check-in {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check,
+  .success,
+  .notice {
+    animation: none;
+  }
+}

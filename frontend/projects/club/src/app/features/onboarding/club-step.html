@@ -1,0 +1,92 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <header class="step-head">
+    <h1 id="step-title">{{ club() ? 'Datos del club' : 'Contanos de tu club' }}</h1>
+    <p>Así lo van a encontrar los jugadores en FillIn.</p>
+  </header>
+
+  <div class="field">
+    <label class="field-label" for="club-name">Nombre del club</label>
+    <div class="control" [class.is-invalid]="errorFor('name')">
+      <input
+        id="club-name"
+        formControlName="name"
+        autocomplete="organization"
+        autocapitalize="words"
+        placeholder="Altos del Pádel"
+        [attr.aria-invalid]="!!errorFor('name')"
+        [attr.aria-describedby]="errorFor('name') ? 'club-name-error' : null"
+        (input)="clearServerError('name')"
+      />
+    </div>
+    @if (errorFor('name'); as message) {
+      <p class="field-error" id="club-name-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="club-address">Dirección</label>
+    <div class="control" [class.is-invalid]="errorFor('address')">
+      <span class="prefix" aria-hidden="true"><fi-icon name="map-pin" size="sm" /></span>
+      <input
+        id="club-address"
+        formControlName="address"
+        autocomplete="street-address"
+        placeholder="Av. Rafael Núñez 4500"
+        [attr.aria-invalid]="!!errorFor('address')"
+        [attr.aria-describedby]="errorFor('address') ? 'club-address-error' : 'club-address-hint'"
+        (input)="clearServerError('address')"
+      />
+    </div>
+    @if (errorFor('address'); as message) {
+      <p class="field-error" id="club-address-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+    } @else {
+      <p class="field-hint" id="club-address-hint">Calle y número, como la buscarían en un mapa.</p>
+    }
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="club-area">Barrio o zona</label>
+    <div class="control" [class.is-invalid]="errorFor('area')">
+      <input
+        id="club-area"
+        formControlName="area"
+        list="club-areas"
+        autocomplete="off"
+        autocapitalize="words"
+        placeholder="Cerro de las Rosas"
+        [attr.aria-invalid]="!!errorFor('area')"
+        [attr.aria-describedby]="errorFor('area') ? 'club-area-error' : 'club-area-hint'"
+        (input)="clearServerError('area')"
+      />
+      <datalist id="club-areas">
+        @for (area of areas; track area) {
+          <option [value]="area"></option>
+        }
+      </datalist>
+    </div>
+    @if (errorFor('area'); as message) {
+      <p class="field-error" id="club-area-error"><fi-icon name="alert" size="sm" />{{ message }}</p>
+    } @else {
+      <p class="field-hint" id="club-area-hint">Los jugadores filtran por zona de Córdoba.</p>
+    }
+  </div>
+
+  <div aria-live="polite">
+    @if (formError(); as message) {
+      <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+    }
+  </div>
+
+  <div class="actions">
+    @if (club()) {
+      <button type="button" class="btn btn-ghost" (click)="cancelled.emit()"><span>Cancelar</span></button>
+      <button type="submit" class="btn btn-primary" [class.is-loading]="submitting()" [attr.aria-busy]="submitting()">
+        <span>Guardar cambios</span>
+      </button>
+    } @else {
+      <button type="submit" class="btn btn-primary btn-wide" [class.is-loading]="submitting()" [attr.aria-busy]="submitting()">
+        <span>Crear club y seguir</span><fi-icon name="chevron-right" size="sm" />
+      </button>
+    }
+  </div>
+</form>

@@ -1,0 +1,217 @@
+<section class="editor" aria-labelledby="schedule-title">
+  <header class="head">
+    <div>
+      <h2 id="schedule-title">Turnos y precios</h2>
+      <p class="lead">
+        @if (summary(); as s) {
+          {{ s.count }} {{ s.count === 1 ? 'turno' : 'turnos' }} por semana · abre {{ s.open }} {{ s.open === 1 ? 'día' : 'días' }} ·
+          {{ s.min === s.max ? formatArs(s.min) : formatArs(s.min) + ' a ' + formatArs(s.max) }}
+        } @else if (!loading()) {
+          Sin turnos: los jugadores no pueden reservar esta cancha todavía.
+        }
+      </p>
+    </div>
+    <div class="tools">
+      <button type="button" class="btn btn-secondary" [attr.aria-expanded]="showGenerator()" aria-controls="generator" (click)="showGenerator.set(!showGenerator())">
+        <fi-icon name="grid" size="sm" /><span>Armar turnos</span>
+      </button>
+      @if (otherCourts().length > 0) {
+        <button type="button" class="btn btn-ghost" [attr.aria-expanded]="showCopyCourts()" aria-controls="copy-courts" (click)="showCopyCourts.set(!showCopyCourts()); copyCourtsResult.set(null)">
+          <span>Copiar a otras canchas</span>
+        </button>
+      }
+      <button type="button" class="btn btn-ghost" [disabled]="!canUndo()" (click)="undo()"><fi-icon name="rotate-cw" size="sm" class="flip" /><span>Deshacer</span></button>
+    </div>
+  </header>
+
+  @if (showCopyCourts()) {
+    <div class="panel" id="copy-courts" role="group" aria-labelledby="copy-courts-title">
+      <p id="copy-courts-title" class="panel-title">Copiar esta semana a…</p>
+      @if (dirty()) {
+        <p class="muted">Guardá los cambios de {{ court().name }} primero: se copia la semana guardada.</p>
+      } @else {
+        <div class="filter-chips">
+          @for (c of otherCourts(); track c.id) {
+            <label class="filter-chip" [class.is-selected]="copyCourtTargets().has(c.id)">
+              <input class="visually-hidden" type="checkbox" [checked]="copyCourtTargets().has(c.id)" (change)="toggleCopyCourt(c.id)" />
+              {{ c.name }} <span class="filter-chip-hint">{{ sportLabel(c.sport, c.format) }}</span>
+            </label>
+          }
+        </div>
+        <p class="muted small">Reemplaza todos los turnos de las canchas elegidas.</p>
+        @if (copyCourtsResult(); as r) {
+          @if (r.failed.length) {
+            <p class="alert alert-danger" role="alert"><fi-icon name="alert" size="sm" />No pudimos copiar a {{ r.failed.join(', ') }}. Probá de nuevo.</p>
+          }
+        }
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" (click)="showCopyCourts.set(false)"><span>Cancelar</span></button>
+          <button type="button" class="btn btn-primary" [disabled]="copyCourtTargets().size === 0" [class.is-loading]="copyingCourts()" (click)="copyToCourts()">
+            <span>Copiar a {{ copyCourtTargets().size === 1 ? '1 cancha' : copyCourtTargets().size + ' canchas' }}</span>
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (showGenerator()) {
+    <fi-turn-generator id="generator" [defaultDuration]="defaultDuration()" (apply)="generated($event)" (cancelled)="showGenerator.set(false)" />
+  }
+
+  @if (loading()) {
+    <div class="week" aria-busy="true" aria-label="Cargando turnos">
+      @for (d of week; track d.value) {
+        <div class="wday"><span class="bone day-bone"></span><span class="bone chips-bone"></span></div>
+      }
+    </div>
+  } @else if (loadError(); as message) {
+    <div class="state boxed" role="alert">
+      <span class="state-icon danger" aria-hidden="true"><fi-icon name="alert" /></span>
+      <p class="state-title">No pudimos cargar los turnos</p>
+      <p class="state-body">{{ message }}</p>
+      <button type="button" class="btn btn-secondary" (click)="load()"><fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span></button>
+    </div>
+  } @else {
+    <p class="hint"><fi-icon name="check" size="sm" />Tocá los turnos para seleccionarlos y cambiarles el precio o el horario. Tocá el día para elegirlos todos.</p>
+
+    <div class="week" role="list" aria-label="Semana">
+      @for (d of days(); track d.value) {
+        @let state = dayState(d.value);
+        <div class="wday" role="listitem" [class.closed]="d.turns.length === 0">
+          <div class="day-head">
+            <button
+              type="button"
+              class="day-name"
+              [attr.aria-pressed]="state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'"
+              [attr.aria-label]="'Seleccionar todos los turnos del ' + d.long.toLowerCase()"
+              [disabled]="d.turns.length === 0"
+              (click)="toggleDay(d.value)"
+            >
+              <span class="day-check" [class]="state" aria-hidden="true">
+                @if (state === 'all') {
+                  <fi-icon name="check" size="sm" />
+                }
+              </span>
+              <span class="day-long">{{ d.long }}</span><span class="day-short" aria-hidden="true">{{ d.short }}</span>
+            </button>
+            <span class="day-count">{{ d.turns.length ? d.turns.length + (d.turns.length === 1 ? ' turno' : ' turnos') : 'Cerrado' }}</span>
+            <div class="day-actions">
+              <button type="button" class="icon-button" [attr.aria-label]="'Agregar un turno el ' + d.long.toLowerCase()" (click)="addTurn(d.value)"><fi-icon name="plus" size="sm" /></button>
+              @if (d.turns.length) {
+                <button type="button" class="mini" [attr.aria-expanded]="copyFrom() === d.value" (click)="openCopy(d.value)">Copiar a…</button>
+                <button type="button" class="icon-button" [attr.aria-label]="'Dejar cerrado el ' + d.long.toLowerCase()" (click)="clearDay(d.value)"><fi-icon name="trash" size="sm" /></button>
+              }
+            </div>
+          </div>
+
+          @if (copyFrom() === d.value) {
+            <div class="copy" role="group" [attr.aria-label]="'Copiar los turnos del ' + d.long.toLowerCase() + ' a otros días'">
+              <div class="copy-days">
+                @for (w of week; track w.value) {
+                  @if (w.value !== d.value) {
+                    <label class="copy-day" [class.is-on]="copyTargets().has(w.value)">
+                      <input class="visually-hidden" type="checkbox" [checked]="copyTargets().has(w.value)" (change)="toggleCopyTarget(w.value)" />
+                      <span aria-hidden="true">{{ w.short }}</span><span class="visually-hidden">{{ w.long }}</span>
+                    </label>
+                  }
+                }
+              </div>
+              <div class="copy-actions">
+                <button type="button" class="mini" (click)="setCopyTargets(weekdays)">Lun a Vie</button>
+                <button type="button" class="mini" (click)="setCopyTargets(weekend)">Fin de semana</button>
+                <button type="button" class="mini" (click)="setCopyTargets(allDays)">Todos</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="copyTargets().size === 0" (click)="applyCopy()">
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          }
+
+          <ul class="turns" role="list">
+            @for (t of d.turns; track t.key) {
+              <li>
+                <button
+                  type="button"
+                  class="turn"
+                  [class.is-selected]="isSelected(t.key)"
+                  [class.is-bad]="problems().has(t.key)"
+                  [attr.aria-pressed]="isSelected(t.key)"
+                  [attr.aria-label]="turnLabel(t)"
+                  (click)="toggle(t.key)"
+                >
+                  <span class="turn-time">{{ clock(t.start) }}–{{ clock(t.end) }}</span>
+                  <span class="turn-price">
+                    @if (problems().has(t.key)) {
+                      <fi-icon name="alert" size="sm" />
+                    }
+                    {{ formatArs(t.price) }}
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="none">Sin turnos</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Bottom bars: bulk edit for the selection, and save when there are changes -->
+<div class="bars" [class.has-content]="selected().size > 0 || dirty() || notice()">
+  <p class="notice" role="status" aria-live="polite">
+    @if (notice(); as message) {
+      <span class="toast"><fi-icon name="check" size="sm" />{{ message }}</span>
+    }
+  </p>
+
+  @if (selected().size > 0) {
+    <form class="bulk" (submit)="$event.preventDefault(); applyPrice()" aria-label="Editar turnos seleccionados">
+      <p class="bulk-count">
+        <strong>{{ selected().size }}</strong> {{ selected().size === 1 ? 'turno' : 'turnos' }}<span class="wide-only"> {{ selected().size === 1 ? 'seleccionado' : 'seleccionados' }}</span>
+      </p>
+      <div class="bulk-field price-field">
+        <label for="bulk-price">Precio</label>
+        <div class="control"><span class="prefix" aria-hidden="true">$</span>
+          <input #priceInput id="bulk-price" type="number" inputmode="numeric" min="0" step="500" [placeholder]="selected().size > 1 ? 'Varios' : ''" [value]="bulkPrice()" (input)="bulkPrice.set(priceInput.value); bulkError.set(null)" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm"><span>Aplicar precio</span></button>
+      </div>
+      @if (selected().size === 1) {
+        <div class="bulk-field time-field">
+          <label for="bulk-start">Horario</label>
+          <div class="control"><input #startInput id="bulk-start" type="time" step="900" [value]="bulkStart()" (input)="bulkStart.set(startInput.value); bulkError.set(null)" /></div>
+          <span aria-hidden="true">a</span>
+          <label for="bulk-end" class="visually-hidden">Hasta</label>
+          <div class="control"><input #endInput id="bulk-end" type="time" step="900" [value]="bulkEnd()" (input)="bulkEnd.set(endInput.value); bulkError.set(null)" /></div>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="applyTimes()"><span>Aplicar horario</span></button>
+        </div>
+      }
+      <div class="bulk-end">
+        <button type="button" class="btn btn-ghost btn-sm danger" (click)="removeSelected()"><fi-icon name="trash" size="sm" /><span>Quitar</span></button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearSelection()"><span>Listo</span></button>
+      </div>
+      @if (bulkError(); as message) {
+        <p class="field-error bulk-error" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</p>
+      }
+    </form>
+  }
+
+  @if (dirty()) {
+    <div class="savebar">
+      <p>
+        @if (saveError(); as message) {
+          <span class="error" role="alert"><fi-icon name="alert" size="sm" />{{ message }}</span>
+        } @else {
+          Tenés cambios sin guardar en <strong>{{ court().name }}</strong>.
+        }
+      </p>
+      <div class="savebar-actions">
+        <button type="button" class="btn btn-ghost" (click)="discard()"><span>Descartar</span></button>
+        <button type="button" class="btn btn-primary" [class.is-loading]="saving()" [attr.aria-busy]="saving()" (click)="save()"><span>Guardar cambios</span></button>
+      </div>
+    </div>
+  }
+</div>

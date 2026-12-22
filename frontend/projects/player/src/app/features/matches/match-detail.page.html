@@ -1,0 +1,315 @@
+<div class="flow">
+  <header class="flow-bar">
+    <a class="icon-button" routerLink="/partidos" aria-label="Volver a partidos"
+      ><fi-icon name="arrow-left"
+    /></a>
+    <span>Partido abierto</span>
+  </header>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+  <main id="contenido" class="flow-content" tabindex="-1">
+    @if (match.isLoading() && !m()) {
+      <div class="blocks" aria-busy="true" aria-label="Cargando el partido">
+        <div class="card skeleton">
+          <span class="bone w40"></span><span class="bone w70"></span><span class="bone w50"></span>
+        </div>
+        <div class="card skeleton">
+          <span class="bone w60"></span><span class="bone w90"></span>
+        </div>
+      </div>
+    } @else if (match.error() && !m()) {
+      <div class="state" [attr.role]="notFound() ? null : 'alert'">
+        <span class="state-icon" [class.danger]="!notFound()" aria-hidden="true">
+          <fi-icon [name]="notFound() ? 'calendar-x' : 'alert'" />
+        </span>
+        <h1 class="state-title">
+          {{ notFound() ? 'Este partido ya no está publicado' : 'No pudimos cargar el partido' }}
+        </h1>
+        <p class="state-body">
+          {{
+            notFound()
+              ? 'Puede que se haya cancelado o que el link esté incompleto.'
+              : 'Revisá tu conexión e intentá de nuevo.'
+          }}
+        </p>
+        @if (notFound()) {
+          <a class="btn btn-primary" routerLink="/partidos"><span>Ver otros partidos</span></a>
+        } @else {
+          <button type="button" class="btn btn-secondary" (click)="match.reload()">
+            <fi-icon name="rotate-cw" size="sm" /><span>Reintentar</span>
+          </button>
+        }
+      </div>
+    } @else if (m(); as m) {
+      <h1 class="visually-hidden">Partido en {{ m.club.name }}</h1>
+      <div class="blocks stagger">
+        @if (isIn()) {
+          <section class="banner" role="status">
+            <span class="banner-icon" aria-hidden="true"><fi-icon name="check" /></span>
+            <div>
+              <p class="banner-title">¡Estás adentro!</p>
+              <p class="banner-body">
+                @switch (myStatus()) {
+                  @case ('paid') {
+                    Tu parte está paga. Nos vemos en la cancha.
+                  }
+                  @case ('claims_paid') {
+                    Avisaste que transferiste; falta que {{ organizer()?.name }} lo confirme.
+                  }
+                  @default {
+                    {{
+                      m.paymentMode === 'alias'
+                        ? 'Transferile tu parte a ' + sentence(organizer()?.name)
+                        : 'Falta pagar tu parte para asegurar tu lugar.'
+                    }}
+                  }
+                }
+              </p>
+            </div>
+          </section>
+        }
+
+        @if (confirmingPayment()) {
+          <div class="alert alert-info confirming" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span
+              ><strong>Estamos confirmando tu pago con Mercado Pago.</strong> Si ya pagaste, no
+              vuelvas a pagar.</span
+            >
+          </div>
+        }
+
+        <section class="card">
+          <fi-turn-summary
+            [club]="m.club"
+            [court]="m.court"
+            [startsAt]="m.startsAt"
+            [endsAt]="m.endsAt"
+          />
+          <div class="level">
+            <fi-icon name="trophy" size="sm" />
+            @if (category(); as c) {
+              <span
+                >Categoría <strong>{{ c.name.toLowerCase() }}</strong></span
+              >
+              @if (myCategory(); as mine) {
+                @if (mine.value !== c.value) {
+                  <span class="muted">· la tuya es {{ mine.name.toLowerCase() }}</span>
+                }
+              }
+            } @else if (m.court.sport === 'padel') {
+              <span>Cualquier categoría</span>
+            } @else {
+              <span>Abierto a todos</span>
+            }
+          </div>
+        </section>
+
+        <!-- Cost -->
+        <section class="card cost">
+          <div class="cost-main">
+            <span class="label">Cada uno paga</span>
+            <strong class="amount">{{ formatArs(m.costPerPerson) }}</strong>
+            <span class="muted">Cancha {{ formatArs(m.price) }} entre {{ m.totalSlots }}</span>
+          </div>
+          <p class="how">
+            <fi-icon [name]="m.paymentMode === 'alias' ? 'wallet' : 'credit-card'" size="sm" />
+            @if (m.paymentMode === 'alias') {
+              <span
+                >Se paga <strong>por alias</strong>: le transferís tu parte a
+                {{ sentence(organizer()?.name) }}</span
+              >
+            } @else {
+              <span>Pagás tu parte <strong>con Mercado Pago</strong> al sumarte.</span>
+            }
+          </p>
+        </section>
+
+        @if (isIn() && m.paymentMode === 'alias' && m.me; as me) {
+          <section class="card">
+            <fi-alias-card
+              [payeeName]="organizer()?.name ?? 'quien organizó'"
+              [alias]="m.payeeAlias"
+              [amount]="me.amount"
+              [status]="me.paymentStatus"
+              [claiming]="claiming()"
+              (claim)="claim()"
+            />
+          </section>
+        }
+
+        <!-- Players -->
+        <section class="card">
+          <div class="players-head">
+            <h2>Jugadores</h2>
+            <span class="count">
+              {{ taken() }}/{{ m.totalSlots }} ·
+              <strong>{{
+                m.freeSlots === 0
+                  ? 'completo'
+                  : m.freeSlots === 1
+                    ? 'falta 1'
+                    : 'faltan ' + m.freeSlots
+              }}</strong>
+            </span>
+          </div>
+          <div class="meter" aria-hidden="true">
+            <span
+              class="meter-fill"
+              [style.transform]="'scaleX(' + taken() / m.totalSlots + ')'"
+            ></span>
+          </div>
+          <ul class="seats" role="list">
+            @if (organizer(); as o) {
+              <li class="seat">
+                <span class="avatar" [class.me]="o.isMe" aria-hidden="true">
+                  @if (o.avatarUrl) {
+                    <img [src]="o.avatarUrl | fiMedia" alt="" />
+                  } @else {
+                    {{ initials(o.name) }}
+                  }
+                </span>
+                <span class="seat-name">{{ o.name }} <span class="tag">Organiza</span></span>
+              </li>
+            }
+            @for (guest of guests(); track $index) {
+              <li class="seat">
+                <span class="avatar guest" aria-hidden="true"
+                  ><fi-icon name="user" size="sm"
+                /></span>
+                <span class="seat-name muted">Invitado de {{ organizer()?.name }}</span>
+              </li>
+            }
+            @for (player of joiners(); track $index) {
+              <li class="seat">
+                <span class="avatar" [class.me]="player.isMe" aria-hidden="true">
+                  @if (player.avatarUrl) {
+                    <img [src]="player.avatarUrl | fiMedia" alt="" />
+                  } @else {
+                    {{ initials(player.name) }}
+                  }
+                </span>
+                <span class="seat-name">
+                  {{ player.name }}
+                  @if (player.isMe) {
+                    <span class="tag">Vos</span>
+                  }
+                </span>
+                @if (player.paymentStatus; as status) {
+                  <span class="badge" [class]="status">
+                    {{
+                      status === 'paid' ? 'Pagó' : status === 'claims_paid' ? 'Avisó' : 'Pendiente'
+                    }}
+                  </span>
+                }
+              </li>
+            }
+            @for (seat of freeSeats(); track $index) {
+              <li class="seat free">
+                <span class="avatar" aria-hidden="true"
+                  ><fi-icon name="user-plus" size="sm"
+                /></span>
+                <span class="seat-name">Lugar libre</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (m.joinState === 'can_join' || m.joinState === 'category_required') {
+          <p class="note">
+            <fi-icon name="clock" size="sm" />
+            <span>Si no se completa antes del {{ deadline() }}, se libera la cancha.</span>
+          </p>
+        }
+      </div>
+    }
+  </main>
+
+  @if (m(); as m) {
+    <footer class="flow-actions">
+      <div aria-live="polite">
+        @if (actionError(); as message) {
+          <p class="alert alert-danger"><fi-icon name="alert" size="sm" />{{ message }}</p>
+        }
+      </div>
+      @switch (m.joinState) {
+        @case ('can_join') {
+          @if (!auth.isAuthenticated()) {
+            <a
+              class="btn btn-primary btn-block"
+              routerLink="/ingresar"
+              [queryParams]="loginParams()"
+            >
+              <fi-icon name="log-in" size="sm" /><span>Ingresá para sumarte</span>
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-primary btn-block"
+              [class.is-loading]="joining() || paying()"
+              [attr.aria-busy]="joining() || paying()"
+              (click)="join()"
+            >
+              <span>{{
+                m.paymentMode === 'split'
+                  ? 'Sumarme y pagar ' + formatArs(m.costPerPerson)
+                  : 'Sumarme · ' + formatArs(m.costPerPerson)
+              }}</span>
+              @if (m.paymentMode === 'split') {
+                <fi-icon name="external-link" size="sm" />
+              }
+            </button>
+          }
+        }
+        @case ('category_required') {
+          <a
+            class="btn btn-primary btn-block"
+            routerLink="/bienvenida"
+            [queryParams]="categoryParams()"
+          >
+            <fi-icon name="trophy" size="sm" /><span>Elegí tu categoría para sumarte</span>
+          </a>
+          <p class="footnote">Los partidos de pádel se arman por nivel.</p>
+        }
+        @case ('joined') {
+          @if (m.paymentMode === 'split' && myStatus() === 'pending') {
+            <button
+              type="button"
+              class="btn btn-primary btn-block"
+              [class.is-loading]="paying()"
+              [attr.aria-busy]="paying()"
+              (click)="pay()"
+            >
+              <span>Pagar mi parte · {{ formatArs(m.me?.amount ?? m.costPerPerson) }}</span>
+              <fi-icon name="external-link" size="sm" />
+            </button>
+            <p class="footnote">
+              <fi-icon name="lock" size="sm" />Pagás en Mercado Pago (modo prueba). FillIn no ve tu
+              tarjeta.
+            </p>
+          } @else {
+            <a class="btn btn-secondary btn-block" routerLink="/mis-turnos"
+              ><span>Ver mis turnos</span></a
+            >
+          }
+        }
+        @case ('organizer') {
+          <p class="footnote">Es tu partido. Te avisamos cuando se sume alguien.</p>
+        }
+        @case ('full') {
+          <p class="footnote">Ya están todos los lugares ocupados.</p>
+          <a class="btn btn-secondary btn-block" routerLink="/partidos"
+            ><span>Ver otros partidos</span></a
+          >
+        }
+        @default {
+          <p class="footnote">Este partido ya no suma jugadores.</p>
+          <a class="btn btn-secondary btn-block" routerLink="/partidos"
+            ><span>Ver otros partidos</span></a
+          >
+        }
+      }
+    </footer>
+  }
+</div>

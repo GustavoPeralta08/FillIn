@@ -1,0 +1,55 @@
+<div class="cf">
+  <p class="cf-lead">
+    Suscribí tu Google Calendar, Outlook o el calendario del celular a la agenda del club: vas a ver las reservas
+    (de la app y manuales) y los bloqueos de todas tus canchas. Es de solo lectura.
+  </p>
+
+  @if (url(); as link) {
+    <section class="cf-link" aria-labelledby="cf-link-title">
+      <h3 id="cf-link-title"><fi-icon name="check" size="sm" />Tu link está listo</h3>
+      <div class="cf-copy">
+        <div class="control">
+          <input #field id="cf-url" type="text" readonly [value]="link" aria-label="Link del calendario" (focus)="field.select()" />
+        </div>
+        <button type="button" class="btn btn-primary" (click)="copy(field)">
+          <fi-icon [name]="copied() ? 'check' : 'copy'" size="sm" /><span>{{ copied() ? 'Copiado' : 'Copiar' }}</span>
+        </button>
+      </div>
+      <p class="cf-warn" role="note">
+        <fi-icon name="lock" size="sm" />Guardalo ahora: por seguridad no lo vamos a volver a mostrar. Quien tenga el link ve tu agenda.
+      </p>
+    </section>
+
+    <ol class="cf-steps">
+      <li><strong>Google Calendar</strong> (en la compu): Otros calendarios › <em>+</em> › Desde URL › pegá el link.</li>
+      <li><strong>Outlook</strong>: Agregar calendario › Suscribirse desde la web › pegá el link.</li>
+      <li><strong>iPhone</strong>: Ajustes › Calendario › Cuentas › Agregar cuenta › Otra › Calendario suscripto.</li>
+    </ol>
+    <p class="cf-note">Cada calendario se actualiza a su ritmo: los cambios pueden tardar unas horas en aparecer.</p>
+  } @else if (club().hasCalendarFeed) {
+    <div class="cf-status">
+      <span class="cf-dot" aria-hidden="true"></span>
+      <div>
+        <strong>Sincronización activa</strong>
+        <p>Ya generaste un link. Si lo perdiste o lo compartiste por error, generá uno nuevo: el anterior deja de funcionar.</p>
+      </div>
+    </div>
+  }
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+
+  <div class="cf-actions">
+    @if (club().hasCalendarFeed) {
+      <button type="button" class="btn btn-ghost cf-danger" [disabled]="busy()" (click)="revoke()">
+        <fi-icon name="x" size="sm" /><span>Desactivar</span>
+      </button>
+    }
+    <button type="button" class="btn" [class.btn-primary]="!club().hasCalendarFeed" [class.btn-secondary]="club().hasCalendarFeed"
+      [disabled]="busy()" [attr.aria-busy]="busy()" (click)="generate()">
+      <fi-icon name="link" size="sm" />
+      <span>{{ club().hasCalendarFeed ? 'Generar un link nuevo' : 'Generar link' }}</span>
+    </button>
+  </div>
+</div>
